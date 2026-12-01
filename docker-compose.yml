@@ -1,0 +1,105 @@
+# Local infrastructure for development. No application services yet.
+#
+# Ollama is NOT here: it runs natively on macOS for GPU access (see OLLAMA_BASE_URL).
+# Memory budget (limits, not reservations): postgres 1g + redis 512m = 1.5 GB by default,
+# + phoenix 1g (profile "obs") + localstack 1g (profile "aws") = 3.5 GB worst case.
+# All ports are published on 127.0.0.1 only, so nothing is reachable from the network.
+
+name: telekom-assistant
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs only when postgres_data is empty (first start).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    mem_limit: 1g
+    healthcheck:
+      # -h 127.0.0.1 forces TCP. During first-start init the server listens only on the
+      # Unix socket, so this stays unhealthy until the init scripts have finished.
+      # $$ escapes Compose interpolation; the container's shell expands the variables.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 1s
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    mem_limit: 512m # 256mb of data + headroom for the RDB snapshot fork
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+      start_interval: 1s
+
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0
+    profiles: ["obs"]
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data # SQLite database lives here
+    ports:
+      - "127.0.0.1:6006:6006" # UI + OTLP over HTTP (/v1/traces)
+      - "127.0.0.1:4317:4317" # OTLP over gRPC
+    volumes:
+      - phoenix_data:/mnt/data
+    mem_limit: 1g
+    healthcheck:
+      # The image has no shell or curl, so probe with its own Python.
+      test:
+        - CMD
+        - /usr/bin/python3.13
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:6006/healthz', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+
+  localstack:
+    image: localstack/localstack:2026.11.1
+    profiles: ["aws"]
+    environment:
+      SERVICES: s3,sqs,secretsmanager,iam,sts
+      # Not ":?" — Compose interpolates the whole file even when the "aws" profile is
+      # off, so a required token would break `make up` for everyone without one.
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      - localstack_data:/var/lib/localstack
+    mem_limit: 1g
+    healthcheck:
+      # The image has no curl or wget, so probe with its own Python.
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:4566/_localstack/health', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+
+volumes:
+  postgres_data:
+  redis_data:
+  phoenix_data:
+  localstack_data:
