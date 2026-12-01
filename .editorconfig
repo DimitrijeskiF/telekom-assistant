@@ -1,0 +1,26 @@
+# https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# TypeScript / JS / JSON / YAML: 2 spaces (prettier default)
+[*.{ts,tsx,js,mjs,cjs,json,yml,yaml}]
+indent_size = 2
+
+# Terraform: 2 spaces (matches `terraform fmt`)
+[*.{tf,tfvars,hcl}]
+indent_size = 2
+
+# Make requires tabs in recipes
+[Makefile]
+indent_style = tab
+
+# Two trailing spaces are a hard line break in Markdown
+[*.md]
+trim_trailing_whitespace = false

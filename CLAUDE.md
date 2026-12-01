@@ -1,0 +1,126 @@
+# TelekomMK Support Assistant
+
+## Overview
+
+A production-style customer support assistant for TelekomMK, a fictional telecom. It answers
+customer questions with RAG over TelekomMK documentation and uses multiple LangGraph agents that call
+billing and network tools through MCP servers. This is a learning project built step by step: the
+user reviews every diff.
+
+## Repo map
+
+| Path | What lives there |
+|---|---|
+| `apps/ai-service/` | Python FastAPI + LangGraph service: RAG retrieval and agent orchestration |
+| `apps/gateway/` | TypeScript/NestJS public API gateway in front of the ai-service (pnpm) |
+| `services/mcp-billing/` | MCP server with billing tools: get_bill, get_usage, list_plans, change_plan |
+| `services/mcp-network/` | MCP server with network tools: check_outage, create_ticket |
+| `ingestion/` | Document pipeline: load → chunk → embed → store in Postgres/pgvector |
+| `data/` | Fictional TelekomMK source documents and fixtures |
+| `evals/` | RAG and agent evaluation datasets and harness (not part of `make test`) |
+| `ml/` | ML experiments (MLflow; `mlruns/` is gitignored) |
+| `docs/adr/` | Architecture Decision Records |
+| `infra/terraform/bootstrap/` | One-time Terraform remote-state setup (**read-only for Claude**) |
+| `infra/terraform/envs/dev/` | Dev environment Terraform root module (**read-only for Claude**) |
+| `docker-compose.yml` | Local infrastructure: postgres, redis, phoenix, localstack (see Local stack) |
+| `docker/postgres/init/` | SQL run once when the postgres volume is first created (enables `vector`) |
+| `scripts/` | Developer scripts, e.g. `smoke.sh` (local stack smoke check) |
+| `.env.example` | Every environment variable, with no real values. Copy to `.env` (gitignored) |
+| `pyproject.toml` | uv workspace root, dev tools, and ruff and pytest config |
+| `uv.lock` | Locked Python dependency versions for the whole workspace (committed) |
+| `Makefile` | Developer commands (see Commands) |
+| `.python-version` | Python minor version uv uses (3.12) |
+| `.editorconfig` | Editor whitespace and indent rules |
+
+## Stack
+
+- **Python 3.12**, managed with **uv**: one uv workspace at the repo root. Use `uv add` and `uv run`,
+  never pip. Add each new Python package explicitly to `[tool.uv.workspace].members`.
+- Ruff and pytest config live only in the root `pyproject.toml`. Members must not add `[tool.ruff]`
+  or pytest config.
+- **FastAPI**, **LangGraph**, **Postgres + pgvector**, **Redis**.
+- **TypeScript** (strict) + **NestJS** for `apps/gateway`, managed with **pnpm**.
+- **Terraform** in `infra/terraform`.
+
+## Rules for Claude
+
+- Never create or edit files under `infra/terraform`. You may read and review them, and explain
+  `terraform plan` output.
+- For any non-trivial change, propose a plan first and wait for approval.
+- Keep changes small and scoped to the current step. No speculative features or extra abstractions.
+- Python: type hints everywhere and pytest tests for new logic. Run `make lint` and `make test` before
+  saying you are done.
+- No secrets in code or commits. Config comes from environment variables. Keep `.env.example` up to
+  date whenever a variable is added, renamed or removed.
+- In your summary, explain non-obvious decisions and the alternatives you rejected (the user is
+  preparing for technical interviews).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make lint` | `ruff check` and `ruff format --check` on all Python code |
+| `make test` | `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`) |
+| `make up` | Start postgres + redis; returns once they are healthy |
+| `make up-obs` | Same, plus phoenix (profile `obs`) |
+| `make up-aws` | Same, plus localstack (profile `aws`; needs `LOCALSTACK_AUTH_TOKEN`) |
+| `make down` | Stop and remove all containers. Data in named volumes is kept |
+| `make ps` | Container status and health |
+| `make logs` | Follow logs of all containers |
+| `make psql` | Interactive psql inside the postgres container |
+| `make smoke` | `scripts/smoke.sh`: postgres + vector, redis PING, phoenix/localstack if running |
+
+`uv run` syncs `.venv` from `uv.lock` automatically, so only `uv` needs to be installed.
+
+### Local stack
+
+Docker Compose, configured from `.env` (copy `.env.example`). Ports are bound to 127.0.0.1 only.
+
+| Service | Host port | Profile | Memory limit |
+|---|---|---|---|
+| postgres (pgvector, pg16) | 5432 | default | 1g |
+| redis 7 (256mb, allkeys-lru) | 6379 | default | 512m |
+| phoenix | 6006 (UI, OTLP/HTTP), 4317 (OTLP/gRPC) | `obs` | 1g |
+| localstack (s3, sqs, secretsmanager, iam, sts) | 4566 | `aws` | 1g |
+
+- Ollama is not in Compose: it runs natively on macOS (GPU). Use `OLLAMA_BASE_URL`, which is
+  `http://localhost:11434` from the host and `http://host.docker.internal:11434` from a container.
+- Redis evicts keys under memory pressure (`allkeys-lru`): store only data that can be rebuilt.
+- Init SQL in `docker/postgres/init/` runs only when the postgres volume is empty.
+- Wiping all local data is deliberately not a make target:
+  `docker compose --profile obs --profile aws down -v`.
+
+## Commit convention
+
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`
+
+- Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`, `perf`
+- Scope: the folder or service name, e.g. `feat(ai-service): add retrieval endpoint`,
+  `fix(mcp-billing): handle missing invoice`
+- Use the imperative mood, lowercase, and no trailing period. Mark breaking changes with `!` or a
+  `BREAKING CHANGE:` footer.
+- 
+## Architecture invariants
+These hold in every phase. Flag any change that would break one.
+
+- The customer's identity comes from the authenticated session, never from
+  model output or from tool arguments chosen by the model.
+- Access control is enforced in code: ACL filters in retrieval SQL and
+  authorization checks inside MCP tools. Never rely on the prompt for security.
+- Actions that change customer state (e.g. change_plan) require explicit user
+  confirmation through a LangGraph interrupt.
+- All data in this repo is synthetic. Never add real personal data.
+
+## How we work
+
+- Work is split into phases and numbered steps (e.g. step 2.3). Stay within
+  the step I give you.
+- Do not run `git commit` or `git push`. I commit after reviewing.
+- Never run `terraform apply`, `terraform destroy`, or AWS CLI commands that
+  create, change or delete resources.
+- Unit tests must not call real LLM or AWS APIs. Mock them. Real calls go in
+  separately marked integration tests.
+
+- All model calls go through the LLMProvider interface. Business logic never
+  imports a provider SDK directly, so switching from Ollama to Bedrock is a
+  config change.

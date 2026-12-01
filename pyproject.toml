@@ -1,0 +1,49 @@
+# Workspace root. Not a package (no [build-system]): it holds workspace membership,
+# the shared Python constraint, dev tooling and tool config only.
+[project]
+name = "telekom-assistant"
+version = "0.1.0"
+description = "TelekomMK support assistant (uv workspace root)"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[tool.uv.workspace]
+# Python members are added explicitly as they are created, e.g. "apps/ai-service".
+members = []
+
+# Shared dev tooling; exact versions are pinned in uv.lock.
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+# target-version is inferred from requires-python above.
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "B",     # flake8-bugbear
+    "UP",    # pyupgrade
+    "SIM",   # flake8-simplify
+    "C4",    # flake8-comprehensions
+    "ANN",   # flake8-annotations: type hints everywhere
+    "S",     # flake8-bandit: security, incl. hard-coded secrets
+    "ASYNC", # flake8-async
+    "PT",    # flake8-pytest-style
+    "RUF",   # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"] # assert is how pytest works
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["apps", "services", "ingestion", "ml"]
+addopts = ["-ra", "--import-mode=importlib"]
+strict = true
