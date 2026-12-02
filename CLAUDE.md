@@ -17,6 +17,7 @@ user reviews every diff.
 | `services/mcp-network/` | MCP server with network tools: check_outage, create_ticket |
 | `ingestion/` | Document pipeline: load → chunk → embed → store in Postgres/pgvector |
 | `data/` | Fictional TelekomMK source documents and fixtures |
+| `data/seed/` | Synthetic billing system: `schema.sql` (schema `billing`) and the `telekom-seed` generator (uv member) |
 | `evals/` | RAG and agent evaluation datasets and harness (not part of `make test`) |
 | `ml/` | ML experiments (MLflow; `mlruns/` is gitignored) |
 | `docs/adr/` | Architecture Decision Records |
@@ -61,7 +62,9 @@ user reviews every diff.
 | Command | What it does |
 |---|---|
 | `make lint` | `ruff check` and `ruff format --check` on all Python code |
-| `make test` | `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`) |
+| `make test` | Unit tests: `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`, `data`), skipping tests marked `integration` |
+| `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema) |
+| `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
 | `make up` | Start postgres + redis; returns once they are healthy |
 | `make up-obs` | Same, plus phoenix (profile `obs`) |
 | `make up-aws` | Same, plus AWS Emulator (profile `aws`; builds the image on first run) |

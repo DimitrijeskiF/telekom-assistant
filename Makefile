@@ -1,13 +1,19 @@
-.PHONY: lint test up up-obs up-aws aws-env down ps logs psql smoke
+.PHONY: lint test test-integration seed up up-obs up-aws aws-env down ps logs psql smoke
 
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
 
-# pytest exits 5 when it collects no tests. Accept that only while the repo has
-# no tests; drop `|| [ $$? -eq 5 ]` once the first tests land.
-test:
-	uv run pytest || [ $$? -eq 5 ]
+# --all-packages: a plain `uv run` at the root installs only the root project, not the
+# workspace members whose tests pytest collects.
+test: # unit tests; skips tests marked integration
+	uv run --all-packages pytest
+
+test-integration: # tests marked integration; needs `make up`, replaces the billing schema
+	uv run --all-packages --env-file .env pytest -m integration
+
+seed: # drops and recreates the billing schema with synthetic data; needs `make up`
+	uv run --package telekom-seed --env-file .env python -m telekom_seed
 
 # --- Local stack (docker-compose.yml) ---
 # down/ps/logs name every profile so they also cover phoenix and aws-emulator.
