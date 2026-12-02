@@ -22,9 +22,10 @@ user reviews every diff.
 | `docs/adr/` | Architecture Decision Records |
 | `infra/terraform/bootstrap/` | One-time Terraform remote-state setup (**read-only for Claude**) |
 | `infra/terraform/envs/dev/` | Dev environment Terraform root module (**read-only for Claude**) |
-| `docker-compose.yml` | Local infrastructure: postgres, redis, phoenix, localstack (see Local stack) |
+| `docker-compose.yml` | Local infrastructure: postgres, redis, phoenix, aws-emulator (see Local stack) |
 | `docker/postgres/init/` | SQL run once when the postgres volume is first created (enables `vector`) |
-| `scripts/` | Developer scripts, e.g. `smoke.sh` (local stack smoke check) |
+| `docker/aws-emulator/` | Dockerfile for AWS Emulator, the local AWS (profile `aws`) |
+| `scripts/` | Developer scripts: `smoke.sh` (local stack smoke check), `emulator-env.sh` (AWS env vars for the emulator) |
 | `.env.example` | Every environment variable, with no real values. Copy to `.env` (gitignored) |
 | `pyproject.toml` | uv workspace root, dev tools, and ruff and pytest config |
 | `uv.lock` | Locked Python dependency versions for the whole workspace (committed) |
@@ -63,12 +64,13 @@ user reviews every diff.
 | `make test` | `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`) |
 | `make up` | Start postgres + redis; returns once they are healthy |
 | `make up-obs` | Same, plus phoenix (profile `obs`) |
-| `make up-aws` | Same, plus localstack (profile `aws`; needs `LOCALSTACK_AUTH_TOKEN`) |
+| `make up-aws` | Same, plus AWS Emulator (profile `aws`; builds the image on first run) |
+| `make aws-env` | Prints `source scripts/emulator-env.sh`; load it with `eval "$(make aws-env)"` |
 | `make down` | Stop and remove all containers. Data in named volumes is kept |
 | `make ps` | Container status and health |
 | `make logs` | Follow logs of all containers |
 | `make psql` | Interactive psql inside the postgres container |
-| `make smoke` | `scripts/smoke.sh`: postgres + vector, redis PING, phoenix/localstack if running |
+| `make smoke` | `scripts/smoke.sh`: postgres + vector, redis PING, phoenix/aws-emulator if running |
 
 `uv run` syncs `.venv` from `uv.lock` automatically, so only `uv` needs to be installed.
 
@@ -81,8 +83,11 @@ Docker Compose, configured from `.env` (copy `.env.example`). Ports are bound to
 | postgres (pgvector, pg16) | 5432 | default | 1g |
 | redis 7 (256mb, allkeys-lru) | 6379 | default | 512m |
 | phoenix | 6006 (UI, OTLP/HTTP), 4317 (OTLP/gRPC) | `obs` | 1g |
-| localstack (s3, sqs, secretsmanager, iam, sts) | 4566 | `aws` | 1g |
+| aws-emulator (built from `docker/aws-emulator`) | 9297 (HTTPS) | `aws` | 2g |
 
+- AWS Emulator is the local AWS; LocalStack is the fallback (see `docs/adr/0001`). The emulator
+  writes its CA certificate and credentials to `~/.aws/emulator/9297/`, which Compose mounts at the
+  same path inside the container. Run `eval "$(make aws-env)"` before using Terraform or the AWS CLI.
 - Ollama is not in Compose: it runs natively on macOS (GPU). Use `OLLAMA_BASE_URL`, which is
   `http://localhost:11434` from the host and `http://host.docker.internal:11434` from a container.
 - Redis evicts keys under memory pressure (`allkeys-lru`): store only data that can be rebuilt.

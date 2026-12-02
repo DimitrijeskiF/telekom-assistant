@@ -1,8 +1,8 @@
 # Local infrastructure for development. No application services yet.
 #
 # Ollama is NOT here: it runs natively on macOS for GPU access (see OLLAMA_BASE_URL).
-# Memory budget (limits, not reservations): postgres 1g + redis 512m = 1.5 GB by default,
-# + phoenix 1g (profile "obs") + localstack 1g (profile "aws") = 3.5 GB worst case.
+# Memory limits (caps, not reservations): postgres 1g, redis 512m (default),
+# phoenix 1g (profile "obs"), aws-emulator 2g (profile "aws").
 # All ports are published on 127.0.0.1 only, so nothing is reachable from the network.
 
 name: telekom-assistant
@@ -72,26 +72,25 @@ services:
       start_period: 60s
       start_interval: 2s
 
-  localstack:
-    image: localstack/localstack:2026.11.1
+  aws-emulator:
+    build: docker/aws-emulator
     profiles: ["aws"]
+    command: ["-p", "9297"]
     environment:
-      SERVICES: s3,sqs,secretsmanager,iam,sts
-      # Not ":?" — Compose interpolates the whole file even when the "aws" profile is
-      # off, so a required token would break `make up` for everyone without one.
-      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+      # Same HOME as on the host: the emulator writes absolute host paths (e.g. ca_bundle)
+      # into ~/.aws/emulator/9297/config, which host tools read via scripts/emulator-env.sh.
+      HOME: ${HOME}
     ports:
-      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:9297:9297"
     volumes:
-      - localstack_data:/var/lib/localstack
-    mem_limit: 1g
+      # Bind mount, not a named volume: the host needs ca.pem and the credentials file.
+      - ${HOME}/.aws/emulator:${HOME}/.aws/emulator
+    mem_limit: 2g
+    memswap_limit: 2g # equal to mem_limit, so no swap (same as --memory-swap=2g)
     healthcheck:
-      # The image has no curl or wget, so probe with its own Python.
-      test:
-        - CMD
-        - python3
-        - -c
-        - import urllib.request; urllib.request.urlopen('http://localhost:4566/_localstack/health', timeout=3)
+      # Verifies TLS with the emulator's own CA (the file host tools trust) instead of curl -k.
+      # $$ escapes Compose interpolation; the container's shell expands HOME.
+      test: ["CMD-SHELL", "curl -fsS -m 3 -o /dev/null --cacert \"$$HOME/.aws/emulator/9297/ca.pem\" https://127.0.0.1:9297/__admin/health"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -102,4 +101,3 @@ volumes:
   postgres_data:
   redis_data:
   phoenix_data:
-  localstack_data:

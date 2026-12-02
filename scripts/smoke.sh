@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke check for the local Docker Compose stack (see docker-compose.yml).
 #   Required: postgres accepts connections and has the vector extension; redis answers PING.
-#   Optional: phoenix and localstack are checked only if they are running.
+#   Optional: phoenix and aws-emulator are checked only if they are running.
 # Exits non-zero if any check fails. Written for macOS's bash 3.2.
 set -uo pipefail # no -e on purpose: run every check and report all failures
 
@@ -58,23 +58,17 @@ else
     skip "phoenix: not running (make up-obs)"
 fi
 
-# --- localstack (profile "aws")
-if is_running localstack; then
-    if health=$(curl -fsS -m 5 http://127.0.0.1:4566/_localstack/health 2>&1); then
-        missing=""
-        for svc in s3 sqs secretsmanager iam sts; do
-            grep -Eq "\"$svc\": *\"(available|running)\"" <<<"$health" || missing="$missing $svc"
-        done
-        if [ -z "$missing" ]; then
-            ok "localstack: s3, sqs, secretsmanager, iam, sts available"
-        else
-            fail "localstack: not available:$missing"
-        fi
+# --- aws-emulator (profile "aws")
+# --cacert verifies TLS with the same CA file that scripts/emulator-env.sh gives the AWS tools.
+if is_running aws-emulator; then
+    ca="$HOME/.aws/emulator/9297/ca.pem"
+    if err=$(curl -fsS -m 5 -o /dev/null --cacert "$ca" https://127.0.0.1:9297/__admin/health 2>&1); then
+        ok "aws-emulator: https://127.0.0.1:9297 healthy, TLS verified"
     else
-        fail "localstack: $health"
+        fail "aws-emulator: $err"
     fi
 else
-    skip "localstack: not running (make up-aws)"
+    skip "aws-emulator: not running (make up-aws)"
 fi
 
 if [ "$failures" -gt 0 ]; then

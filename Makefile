@@ -1,4 +1,4 @@
-.PHONY: lint test up up-obs up-aws down ps logs psql smoke
+.PHONY: lint test up up-obs up-aws aws-env down ps logs psql smoke
 
 lint:
 	uv run ruff check .
@@ -10,7 +10,7 @@ test:
 	uv run pytest || [ $$? -eq 5 ]
 
 # --- Local stack (docker-compose.yml) ---
-# down/ps/logs name every profile so they also cover phoenix and localstack.
+# down/ps/logs name every profile so they also cover phoenix and aws-emulator.
 ALL_PROFILES := --profile obs --profile aws
 
 up: # postgres + redis; returns once healthy
@@ -19,8 +19,13 @@ up: # postgres + redis; returns once healthy
 up-obs: # + phoenix
 	docker compose --profile obs up -d --wait
 
-up-aws: # + localstack
+up-aws: # + aws-emulator (image built from docker/aws-emulator on first run)
 	docker compose --profile aws up -d --wait
+
+# Prints instead of sourcing: make runs recipes in a child shell, which cannot change
+# your shell's environment. Usage: eval "$(make aws-env)"
+aws-env:
+	@echo 'source scripts/emulator-env.sh'
 
 down: # stops and removes containers; named volumes (data) are kept
 	docker compose $(ALL_PROFILES) down
