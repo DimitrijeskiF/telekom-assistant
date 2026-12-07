@@ -1,7 +1,8 @@
 """Settings from environment variables, and the one place that picks a concrete LLMProvider."""
 
-from typing import Literal, assert_never
+from typing import Literal, Self, assert_never
 
+from pydantic import PositiveInt, model_validator
 from pydantic_settings import BaseSettings
 
 from ai_service.llm.ollama import OllamaProvider
@@ -16,6 +17,23 @@ class Settings(BaseSettings):
     llm_model: str = "llama3.1:8b"
     # str, not HttpUrl: HttpUrl normalises to a trailing "/", and the provider appends "/v1".
     ollama_base_url: str = "http://localhost:11434"
+    # Tokens the model sees per call, prompt and answer together. Must match the context length
+    # Ollama runs the model with: its OpenAI-compatible /v1 API cannot set it per request.
+    llm_context_window: PositiveInt = 4096
+    # Longest answer. Sent as max_tokens and reserved out of the window, so the history is trimmed
+    # to llm_context_window - llm_max_output_tokens.
+    llm_max_output_tokens: PositiveInt = 1024
+    # Hosted model the chat CLI prices the conversation on: a key in ai_service/llm/pricing.toml.
+    llm_cost_reference_model: str = "meta.llama3-1-8b-instruct-v1:0"
+
+    @model_validator(mode="after")
+    def _output_leaves_room_for_input(self) -> Self:
+        if self.llm_max_output_tokens >= self.llm_context_window:
+            raise ValueError(
+                "LLM_MAX_OUTPUT_TOKENS must be smaller than LLM_CONTEXT_WINDOW, "
+                "or no room is left for the prompt"
+            )
+        return self
 
 
 def get_provider(settings: Settings) -> LLMProvider:

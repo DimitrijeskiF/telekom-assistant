@@ -1,0 +1,29 @@
+# Model prices for cost estimates, in USD per 1 million tokens (input = prompt, output = answer).
+# Keys are model ids exactly as the provider's API names them (LLM_MODEL, LLM_COST_REFERENCE_MODEL).
+# Read by ai_service.llm.pricing; `make test` checks that this file loads.
+# Prices change: next to every hosted price, note where and when it was copied.
+
+# --- Local (Ollama): runs on our own hardware, no per-token price ---
+
+[models."llama3.1:8b"]
+input_usd_per_mtok = 0
+output_usd_per_mtok = 0
+
+# --- Hosted: PLACEHOLDERS, not priced yet ---
+# To price a model: copy its on-demand prices (USD per 1M tokens, for the region you deploy to)
+# from the provider's pricing page, uncomment its block, fill in both numbers and the source line.
+# They stay commented out until then because TOML has no empty value, and 0 would print "$0".
+# Check the model id in the provider's console: on Bedrock it can differ by region, e.g. a
+# cross-region inference profile adds a prefix such as "eu.".
+
+# Amazon Bedrock, the same model we run locally (the default LLM_COST_REFERENCE_MODEL).
+# Source: <pricing page URL>, copied <YYYY-MM-DD>
+# [models."meta.llama3-1-8b-instruct-v1:0"]
+# input_usd_per_mtok = <fill in>
+# output_usd_per_mtok = <fill in>
+
+# Amazon Bedrock, the Claude model you choose for production.
+# Source: <pricing page URL>, copied <YYYY-MM-DD>
+# [models."<Bedrock model id>"]
+# input_usd_per_mtok = <fill in>
+# output_usd_per_mtok = <fill in>

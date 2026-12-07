@@ -9,7 +9,14 @@ from pydantic import ValidationError
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Isolate from whatever the developer's shell or `uv run --env-file` exported."""
-    for name in ("LLM_PROVIDER", "LLM_MODEL", "OLLAMA_BASE_URL"):
+    for name in (
+        "LLM_PROVIDER",
+        "LLM_MODEL",
+        "OLLAMA_BASE_URL",
+        "LLM_CONTEXT_WINDOW",
+        "LLM_MAX_OUTPUT_TOKENS",
+        "LLM_COST_REFERENCE_MODEL",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -19,16 +26,44 @@ def test_defaults() -> None:
     assert settings.llm_provider == "ollama"
     assert settings.llm_model == "llama3.1:8b"
     assert settings.ollama_base_url == "http://localhost:11434"
+    assert settings.llm_context_window == 4096
+    assert settings.llm_max_output_tokens == 1024
+    assert settings.llm_cost_reference_model == "meta.llama3-1-8b-instruct-v1:0"
 
 
 def test_reads_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_MODEL", "qwen3:8b")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434")
+    monkeypatch.setenv("LLM_CONTEXT_WINDOW", "8192")
+    monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "512")
+    monkeypatch.setenv("LLM_COST_REFERENCE_MODEL", "some.hosted-model")
 
     settings = Settings()
 
     assert settings.llm_model == "qwen3:8b"
     assert settings.ollama_base_url == "http://host.docker.internal:11434"
+    assert settings.llm_context_window == 8192
+    assert settings.llm_max_output_tokens == 512
+    assert settings.llm_cost_reference_model == "some.hosted-model"
+
+
+@pytest.mark.parametrize("max_output", ["4096", "5000"])
+def test_rejects_output_that_leaves_no_room_for_input(
+    monkeypatch: pytest.MonkeyPatch, max_output: str
+) -> None:
+    monkeypatch.setenv("LLM_CONTEXT_WINDOW", "4096")
+    monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", max_output)
+
+    with pytest.raises(ValidationError, match="LLM_MAX_OUTPUT_TOKENS must be smaller"):
+        Settings()
+
+
+@pytest.mark.parametrize("name", ["LLM_CONTEXT_WINDOW", "LLM_MAX_OUTPUT_TOKENS"])
+def test_rejects_non_positive_token_limits(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    monkeypatch.setenv(name, "0")
+
+    with pytest.raises(ValidationError, match=name.lower()):
+        Settings()
 
 
 def test_rejects_unknown_provider(monkeypatch: pytest.MonkeyPatch) -> None:

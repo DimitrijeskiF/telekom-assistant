@@ -190,7 +190,7 @@ make test                         # unit tests
 | `make up-aws` | Also starts AWS Emulator for local AWS APIs |
 | `make down` | Stops everything; data in volumes is kept |
 | `make seed` | Recreates the synthetic billing data (1,000 customers, 12 months) |
-| `make chat` | Terminal chat with the configured model, showing tokens and latency |
+| `make chat` | Terminal chat with the configured model, showing tokens, latency and estimated cost |
 | `make lint` / `make test` | Ruff and unit tests |
 | `make test-integration` | Tests against the running local stack and Ollama |
 | `make smoke` | Quick health check of the local stack |

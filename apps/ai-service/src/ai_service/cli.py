@@ -1,12 +1,16 @@
 """`python -m ai_service.cli` (make chat): a minimal chat REPL for trying the configured model."""
 
 import sys
+import tomllib
+from typing import NamedTuple
 
 from pydantic import ValidationError
 
 from ai_service.config import Settings, get_provider
+from ai_service.llm.budget import ContextOverflowError, fit_history
+from ai_service.llm.pricing import ModelPrice, load_prices
 from ai_service.llm.provider import LLMError, LLMProvider
-from ai_service.llm.types import ChatResult, Message
+from ai_service.llm.types import ChatResult, Message, Usage
 
 SYSTEM_PROMPT = (
     "You are the customer support assistant of TelekomMK, a telecom operator. "
@@ -15,25 +19,59 @@ SYSTEM_PROMPT = (
 )
 
 
-class ChatSession:
-    """One conversation, kept in memory. The model is stateless, so every turn sends the whole
-    history."""
+class Turn(NamedTuple):
+    result: ChatResult
+    dropped_turns: int  # oldest turns left out of this request to fit the input budget
 
-    def __init__(self, provider: LLMProvider, system_prompt: str) -> None:
+
+class ChatSession:
+    """One conversation, kept in memory. The model is stateless, so every turn sends the history
+    again: as much of it as fits the context window after reserving room for the answer."""
+
+    def __init__(
+        self,
+        provider: LLMProvider,
+        system_prompt: str,
+        *,
+        context_window: int,
+        max_output_tokens: int,
+    ) -> None:
         self._provider = provider
+        self._max_output_tokens = max_output_tokens
+        self._max_input_tokens = context_window - max_output_tokens
         self._history: list[Message] = [Message(role="system", content=system_prompt)]
+        self._usage = Usage(input_tokens=0, output_tokens=0)
+        # Fail now, not on every message, if the system prompt alone cannot fit.
+        fit_history(self._history, self._max_input_tokens)
 
     @property
     def history(self) -> tuple[Message, ...]:
+        """The full transcript, including turns no longer sent to the model."""
         return tuple(self._history)
 
-    def send(self, text: str) -> ChatResult:
+    @property
+    def max_input_tokens(self) -> int:
+        return self._max_input_tokens
+
+    @property
+    def usage(self) -> Usage:
+        """Tokens of all calls so far. Every call resends the history, so this grows faster than
+        the transcript; it is what a hosted API would bill."""
+        return self._usage
+
+    def send(self, text: str) -> Turn:
         user = Message(role="user", content=text)
-        result = self._provider.chat([*self._history, user])
-        # Append only after a successful call: if it raises, the history stays as it was, instead
-        # of keeping a user message with no answer that the next turn would send again.
+        # Raises ContextOverflowError before any call if the message cannot fit.
+        messages, dropped_turns = fit_history([*self._history, user], self._max_input_tokens)
+        result = self._provider.chat(messages, max_tokens=self._max_output_tokens)
+        # Change state only after a successful call: if it raises, the history stays as it was,
+        # instead of keeping a user message with no answer that the next turn would send again.
         self._history += [user, Message(role="assistant", content=result.content)]
-        return result
+        self._usage = Usage(
+            input_tokens=self._usage.input_tokens + result.usage.input_tokens,
+            output_tokens=self._usage.output_tokens + result.usage.output_tokens,
+        )
+        return Turn(result, dropped_turns)
 
 
 def format_stats(result: ChatResult) -> str:
@@ -43,8 +81,17 @@ def format_stats(result: ChatResult) -> str:
     )
 
 
-def repl(provider: LLMProvider) -> None:
-    session = ChatSession(provider, SYSTEM_PROMPT)
+def format_conversation(usage: Usage, cost_model: str, price: ModelPrice | None) -> str:
+    cost = (
+        f"~${price.cost(usage):.6f} on {cost_model}"
+        if price is not None
+        else f"{cost_model}: no price in pricing.toml"
+    )
+    return f"[conversation | in {usage.input_tokens} tok | out {usage.output_tokens} tok | {cost}]"
+
+
+def repl(session: ChatSession, cost_model: str, price: ModelPrice | None) -> None:
+    """`price` is the price of `cost_model`, or None when pricing.toml has none for it."""
     print("TelekomMK chat. Type /exit to quit.")
     while True:
         try:
@@ -57,12 +104,19 @@ def repl(provider: LLMProvider) -> None:
         if text == "/exit":
             return
         try:
-            result = session.send(text)
-        except LLMError as exc:
+            turn = session.send(text)
+        except (LLMError, ContextOverflowError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             continue
-        print(f"assistant> {result.content}")
-        print(format_stats(result))
+        if turn.dropped_turns:
+            print(
+                f"warning: {turn.dropped_turns} oldest turn(s) left out to fit the"
+                f" {session.max_input_tokens}-token input budget",
+                file=sys.stderr,
+            )
+        print(f"assistant> {turn.result.content}")
+        print(format_stats(turn.result))
+        print(format_conversation(session.usage, cost_model, price))
 
 
 def main() -> int:
@@ -72,7 +126,23 @@ def main() -> int:
         print(f"error: invalid configuration (see .env.example)\n{exc}", file=sys.stderr)
         return 1
     try:
-        repl(get_provider(settings))
+        prices = load_prices()
+    except (tomllib.TOMLDecodeError, ValidationError) as exc:
+        print(f"error: invalid ai_service/llm/pricing.toml\n{exc}", file=sys.stderr)
+        return 1
+    try:
+        session = ChatSession(
+            get_provider(settings),
+            SYSTEM_PROMPT,
+            context_window=settings.llm_context_window,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+    except ContextOverflowError as exc:
+        print(f"error: {exc} (see LLM_CONTEXT_WINDOW in .env.example)", file=sys.stderr)
+        return 1
+    cost_model = settings.llm_cost_reference_model
+    try:
+        repl(session, cost_model, prices.get(cost_model))
     except KeyboardInterrupt:  # Ctrl-C while waiting for the model
         print()
         return 130
