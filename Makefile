@@ -1,4 +1,4 @@
-.PHONY: lint test test-integration seed up up-obs up-aws aws-env down ps logs psql smoke
+.PHONY: lint test test-integration seed chat up up-obs up-aws aws-env down ps logs psql smoke
 
 lint:
 	uv run ruff check .
@@ -9,11 +9,14 @@ lint:
 test: # unit tests; skips tests marked integration
 	uv run --all-packages pytest
 
-test-integration: # tests marked integration; needs `make up`, replaces the billing schema
+test-integration: # tests marked integration; needs `make up` and Ollama, replaces the billing schema
 	uv run --all-packages --env-file .env pytest -m integration
 
 seed: # drops and recreates the billing schema with synthetic data; needs `make up`
 	uv run --package telekom-seed --env-file .env python -m telekom_seed
+
+chat: # chat REPL against LLM_MODEL; needs Ollama running
+	uv run --package ai-service --env-file .env python -m ai_service.cli
 
 # --- Local stack (docker-compose.yml) ---
 # down/ps/logs name every profile so they also cover phoenix and aws-emulator.

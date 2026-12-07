@@ -63,8 +63,9 @@ user reviews every diff.
 |---|---|
 | `make lint` | `ruff check` and `ruff format --check` on all Python code |
 | `make test` | Unit tests: `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`, `data`), skipping tests marked `integration` |
-| `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema) |
+| `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema) and Ollama running with `LLM_MODEL` pulled |
 | `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
+| `make chat` | Chat REPL against `LLM_MODEL` (full history each turn, prints tokens and latency); `/exit` quits; needs Ollama |
 | `make up` | Start postgres + redis; returns once they are healthy |
 | `make up-obs` | Same, plus phoenix (profile `obs`) |
 | `make up-aws` | Same, plus AWS Emulator (profile `aws`; builds the image on first run) |

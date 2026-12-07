@@ -1,0 +1,15 @@
+[project]
+name = "ai-service"
+version = "0.1.0"
+description = "TelekomMK AI service: LLM providers, RAG retrieval and agent orchestration"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx2>=2.17.1",
+    "openai>=3.63.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14"]
+build-backend = "uv_build"

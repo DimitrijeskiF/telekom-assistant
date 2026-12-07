@@ -9,7 +9,7 @@ dependencies = []
 
 [tool.uv.workspace]
 # Python members are added explicitly as they are created, e.g. "apps/ai-service".
-members = ["data/seed"]
+members = ["apps/ai-service", "data/seed"]
 
 # Shared dev tooling; exact versions are pinned in uv.lock.
 [dependency-groups]
@@ -45,7 +45,9 @@ select = [
 [tool.pytest]
 minversion = "9.0"
 testpaths = ["apps", "services", "ingestion", "ml", "data"]
-# Integration tests need the local stack; make test-integration selects them with its own -m.
+# Integration tests need the local stack or Ollama; make test-integration selects them with its own -m.
 addopts = ["-ra", "--import-mode=importlib", "-m", "not integration"]
 strict = true
-markers = ["integration: needs the local stack (make up); run with make test-integration"]
+markers = [
+    "integration: needs the local stack (make up) or Ollama; run with make test-integration",
+]
