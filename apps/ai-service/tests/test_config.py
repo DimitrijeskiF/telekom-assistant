@@ -17,6 +17,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "LLM_MAX_OUTPUT_TOKENS",
         "LLM_COST_REFERENCE_MODEL",
         "PROMPT_VERSION",
+        "ROUTER_PROMPT_VERSION",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -31,6 +32,7 @@ def test_defaults() -> None:
     assert settings.llm_max_output_tokens == 1024
     assert settings.llm_cost_reference_model == "meta.llama3-1-8b-instruct-v1:0"
     assert settings.prompt_version == "v1"
+    assert settings.router_prompt_version == "v1"
 
 
 def test_reads_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -40,6 +42,7 @@ def test_reads_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "512")
     monkeypatch.setenv("LLM_COST_REFERENCE_MODEL", "some.hosted-model")
     monkeypatch.setenv("PROMPT_VERSION", "v2")
+    monkeypatch.setenv("ROUTER_PROMPT_VERSION", "v3")
 
     settings = Settings()
 
@@ -49,6 +52,7 @@ def test_reads_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.llm_max_output_tokens == 512
     assert settings.llm_cost_reference_model == "some.hosted-model"
     assert settings.prompt_version == "v2"
+    assert settings.router_prompt_version == "v3"
 
 
 @pytest.mark.parametrize("max_output", ["4096", "5000"])

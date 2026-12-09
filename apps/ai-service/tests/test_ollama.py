@@ -10,8 +10,10 @@ import pytest
 from ai_service.config import Settings, get_provider
 from ai_service.llm import ollama
 from ai_service.llm.ollama import OllamaProvider
-from ai_service.llm.provider import LLMError
+from ai_service.llm.provider import LLMError, StructuredOutputError
 from ai_service.llm.types import Message, Usage
+from ai_service.router.schema import RouteDecision
+from pydantic import BaseModel, Field
 
 MESSAGES = [
     Message(role="system", content="Be brief."),
@@ -45,15 +47,15 @@ def completion(
 
 
 class FakeOllama:
-    """Records every request and answers each one with the same response."""
+    """Records every request and answers them with `responses` in order, repeating the last."""
 
-    def __init__(self, response: httpx2.Response) -> None:
-        self.response = response
+    def __init__(self, *responses: httpx2.Response) -> None:
+        self.responses = responses
         self.requests: list[httpx2.Request] = []
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
-        return self.response
+        return self.responses[min(len(self.requests), len(self.responses)) - 1]
 
     def provider(self, base_url: str = "http://ollama.test") -> OllamaProvider:
         client = httpx2.Client(transport=httpx2.MockTransport(self.handle))
@@ -97,6 +99,7 @@ def test_default_temperature_and_no_max_tokens() -> None:
     body = fake.sent_body()
     assert body["temperature"] == 0.2
     assert "max_tokens" not in body  # left to the server, not sent as null
+    assert "response_format" not in body  # plain chat is free text
 
 
 def test_measures_latency_around_the_call(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -126,6 +129,70 @@ def test_http_error_becomes_llm_error() -> None:
 
     with pytest.raises(LLMError, match="not found"):
         fake.provider().chat(MESSAGES)
+
+
+# --- chat_structured ---
+
+
+class Pet(BaseModel):
+    name: str
+    age: int = Field(ge=0)
+
+
+def test_structured_sends_the_json_schema_at_temperature_0() -> None:
+    fake = FakeOllama(httpx2.Response(200, json=completion('{"name": "Rex", "age": 3}')))
+
+    pet = fake.provider().chat_structured(MESSAGES, Pet, max_tokens=50)
+
+    assert pet == Pet(name="Rex", age=3)
+    body = fake.sent_body()
+    assert body["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {"name": "Pet", "schema": Pet.model_json_schema()},
+    }
+    assert body["temperature"] == 0
+    assert body["max_tokens"] == 50
+    assert body["messages"] == [{"role": m.role, "content": m.content} for m in MESSAGES]
+
+
+def test_structured_retries_once_over_the_wire_with_the_error() -> None:
+    invalid = '{"name": "Rex", "age": -1}'
+    fake = FakeOllama(
+        httpx2.Response(200, json=completion(invalid)),
+        httpx2.Response(200, json=completion('{"name": "Rex", "age": 3}')),
+    )
+
+    pet = fake.provider().chat_structured(MESSAGES, Pet)
+
+    assert pet == Pet(name="Rex", age=3)
+    assert len(fake.requests) == 2
+    retry_messages = fake.sent_body()["messages"]
+    assert retry_messages[-2] == {"role": "assistant", "content": invalid}
+    assert "age: Input should be greater than or equal to 0" in retry_messages[-1]["content"]
+    assert fake.sent_body()["response_format"]["json_schema"]["name"] == "Pet"  # still constrained
+
+
+def test_structured_raises_after_two_invalid_replies() -> None:
+    fake = FakeOllama(httpx2.Response(200, json=completion('{"name": "Rex"}')))
+
+    with pytest.raises(StructuredOutputError) as excinfo:
+        fake.provider().chat_structured(MESSAGES, Pet)
+
+    assert excinfo.value.raw_outputs == ['{"name": "Rex"}', '{"name": "Rex"}']
+
+
+@pytest.mark.integration
+def test_real_ollama_structured_round_trip() -> None:
+    # Only the shape is asserted: which intent an 8B model picks is make router-eval's job.
+    settings = Settings()
+    messages = [
+        Message(role="system", content="Classify the customer message for a telecom. JSON only."),
+        Message(role="user", content="Колку изнесува сметката овој месец?"),
+    ]
+
+    decision = get_provider(settings).chat_structured(messages, RouteDecision, max_tokens=256)
+
+    assert isinstance(decision, RouteDecision)
 
 
 @pytest.mark.integration

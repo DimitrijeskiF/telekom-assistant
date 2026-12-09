@@ -2,15 +2,20 @@
 
 from collections.abc import Sequence
 from time import perf_counter
+from typing import Any
 
 import httpx2
 import openai
+from pydantic import BaseModel
 
 from ai_service.llm.provider import LLMError
+from ai_service.llm.structured import complete_structured
 from ai_service.llm.types import ChatResult, Message, Usage
 
 # Ollama ignores the API key, but the openai SDK refuses to start without one.
 _UNUSED_API_KEY = "ollama"
+# Classification and extraction want the most likely answer every time, not variety.
+_STRUCTURED_TEMPERATURE = 0.0
 
 
 class OllamaProvider:
@@ -33,6 +38,46 @@ class OllamaProvider:
         temperature: float = 0.2,
         max_tokens: int | None = None,
     ) -> ChatResult:
+        return self._complete(messages, temperature=temperature, max_tokens=max_tokens)
+
+    def chat_structured[ModelT: BaseModel](
+        self,
+        messages: Sequence[Message],
+        response_model: type[ModelT],
+        *,
+        max_tokens: int | None = None,
+    ) -> ModelT:
+        # Ollama turns the JSON schema into a grammar and, at every step of generation, only lets
+        # the model pick tokens the grammar allows: the reply is always JSON with the schema's keys
+        # and enum values. Not every keyword is enforced (a number's minimum/maximum is not), so
+        # complete_structured still validates.
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {
+                "name": response_model.__name__,
+                "schema": response_model.model_json_schema(),
+            },
+        }
+
+        def complete(conversation: Sequence[Message]) -> str:
+            result = self._complete(
+                conversation,
+                temperature=_STRUCTURED_TEMPERATURE,
+                max_tokens=max_tokens,
+                response_format=response_format,
+            )
+            return result.content
+
+        return complete_structured(complete, messages, response_model)
+
+    def _complete(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float,
+        max_tokens: int | None,
+        response_format: dict[str, Any] | None = None,
+    ) -> ChatResult:
         start = perf_counter()
         try:
             response = self._client.chat.completions.create(
@@ -41,6 +86,7 @@ class OllamaProvider:
                 temperature=temperature,
                 # omit, not None: None would send "max_tokens": null instead of leaving it out.
                 max_tokens=openai.omit if max_tokens is None else max_tokens,
+                response_format=openai.omit if response_format is None else response_format,
             )
         except openai.OpenAIError as exc:
             raise LLMError(f"Ollama call failed: {exc}") from exc

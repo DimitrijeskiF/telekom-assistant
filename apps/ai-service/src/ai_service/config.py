@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     llm_cost_reference_model: str = "meta.llama3-1-8b-instruct-v1:0"
     # Version of the support system prompt: prompts/support_<version>.md. Checked by load_prompt.
     prompt_version: str = "v1"
+    # Version of the intent router prompt: prompts/router_<version>.md. Checked by load_prompt.
+    router_prompt_version: str = "v1"
 
     @model_validator(mode="after")
     def _output_leaves_room_for_input(self) -> Self:

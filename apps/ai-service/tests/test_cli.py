@@ -1,5 +1,5 @@
 """ChatSession and the REPL against a fake LLMProvider. The fake does not inherit from anything:
-it satisfies the Protocol by having a matching chat() method."""
+it satisfies the Protocol by having matching chat() and chat_structured() methods."""
 
 from collections.abc import Sequence
 from decimal import Decimal
@@ -15,11 +15,16 @@ from ai_service.llm.budget import (
 from ai_service.llm.pricing import ModelPrice
 from ai_service.llm.provider import LLMError
 from ai_service.llm.types import ChatResult, Message, Usage
+from ai_service.prompts import Prompt
+from ai_service.router.router import Router
+from ai_service.router.schema import RouteDecision, RouteEntities
+from pydantic import BaseModel
 
 SYSTEM = Message(role="system", content="SYS")
 MAX_OUTPUT = 100
 TEMPERATURE = 0.7  # neither the chat's 0.2 nor prompt-check's 0, so a pass-through shows
 HUGE = "x" * 10_000
+ROUTE = RouteDecision(intent="greeting", language="en", confidence=0.9)
 
 
 def user(text: str) -> Message:
@@ -36,14 +41,17 @@ def request_size(*messages: Message) -> int:
 
 
 class FakeProvider:
-    """Records the messages, temperature and max_tokens of every call and answers from a script; an
-    LLMError in the script is raised instead of answered."""
+    """chat() records the messages, temperature and max_tokens of every call and answers from a
+    script; an LLMError in the script is raised instead of answered. chat_structured() records the
+    routed text and returns ROUTE, or raises `route_error`."""
 
-    def __init__(self, *replies: str | LLMError) -> None:
+    def __init__(self, *replies: str | LLMError, route_error: LLMError | None = None) -> None:
         self._replies = list(replies)
+        self._route_error = route_error
         self.calls: list[list[Message]] = []
         self.temperatures: list[float] = []
         self.max_tokens: list[int | None] = []
+        self.routed: list[str] = []
 
     def chat(
         self,
@@ -64,6 +72,18 @@ class FakeProvider:
             usage=Usage(input_tokens=7, output_tokens=3),
             latency_ms=42.0,
         )
+
+    def chat_structured[ModelT: BaseModel](
+        self,
+        messages: Sequence[Message],
+        response_model: type[ModelT],
+        *,
+        max_tokens: int | None = None,
+    ) -> ModelT:
+        self.routed.append(messages[-1].content)
+        if self._route_error is not None:
+            raise self._route_error
+        return response_model.model_validate(ROUTE.model_dump())
 
 
 def make_session(provider: FakeProvider, max_input_tokens: int = 4000) -> ChatSession:
@@ -172,10 +192,56 @@ def run_repl(
     session: ChatSession,
     inputs: list[str],
     price: ModelPrice | None = None,
+    router_provider: FakeProvider | None = None,
 ) -> None:
     lines = iter(inputs)
     monkeypatch.setattr("builtins.input", lambda _prompt: next(lines))
-    repl(session, "hosted-model", price)
+    router = Router(
+        router_provider or FakeProvider(),
+        Prompt(name="router", version="v1", text="ROUTE"),
+        context_window=8192,
+    )
+    repl(session, router, "hosted-model", price)
+
+
+def test_repl_prints_the_route_decision_before_the_answer(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    router_provider = FakeProvider()
+
+    run_repl(
+        monkeypatch, make_session(FakeProvider("Hello!")), ["hi", "/exit"], None, router_provider
+    )
+
+    out = capsys.readouterr().out
+    assert router_provider.routed == ["hi"]
+    assert out.index("[route greeting | en | conf 0.90]") < out.index("assistant> Hello!")
+
+
+def test_repl_does_not_answer_when_routing_fails(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    provider = FakeProvider("A")
+    router_provider = FakeProvider(route_error=LLMError("Ollama is down"))
+
+    run_repl(monkeypatch, make_session(provider), ["hi", "/exit"], None, router_provider)
+
+    assert "error: Ollama is down" in capsys.readouterr().err
+    assert provider.calls == []
+
+
+def test_route_line_shows_only_the_entities_the_message_stated() -> None:
+    decision = RouteDecision(
+        intent="billing",
+        language="mk",
+        confidence=0.921,
+        entities=RouteEntities(plan_name="Max", period="2026-11"),
+    )
+
+    assert (
+        cli.format_route(decision)
+        == "[route billing | mk | conf 0.92 | plan_name=Max, period=2026-11]"
+    )
 
 
 def test_repl_prints_answer_stats_and_conversation_cost(
@@ -232,17 +298,21 @@ def test_repl_reports_errors_and_keeps_going(
 # --- main ---
 
 
-def test_main_chats_with_the_support_prompt_of_prompt_version_at_temperature_0_2(
+def test_main_routes_then_chats_with_the_configured_prompt_versions(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("PROMPT_VERSION", "v1")
+    monkeypatch.setenv("ROUTER_PROMPT_VERSION", "v1")
     provider = FakeProvider("A")
     monkeypatch.setattr(cli, "get_provider", lambda _settings: provider)
     lines = iter(["hi", "/exit"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(lines))
 
     assert cli.main() == 0
-    assert "prompt: support v1" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "prompt: support v1 | router v1" in out
+    assert "[route greeting | en | conf 0.90]" in out
+    assert provider.routed == ["hi"]
     # Only make prompt-check uses temperature 0; the chat stays as customers would get it.
     assert provider.temperatures == [0.2]
 
@@ -256,3 +326,15 @@ def test_main_fails_on_an_unknown_prompt_version(
     err = capsys.readouterr().err
     assert "no prompt support v999" in err
     assert "(see PROMPT_VERSION in .env.example)" in err
+
+
+def test_main_fails_on_an_unknown_router_prompt_version(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("PROMPT_VERSION", "v1")
+    monkeypatch.setenv("ROUTER_PROMPT_VERSION", "v999")
+
+    assert cli.main() == 1
+    err = capsys.readouterr().err
+    assert "no prompt router v999" in err
+    assert "(see ROUTER_PROMPT_VERSION in .env.example)" in err

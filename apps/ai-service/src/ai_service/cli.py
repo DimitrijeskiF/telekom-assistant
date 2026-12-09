@@ -12,6 +12,8 @@ from ai_service.llm.pricing import ModelPrice, load_prices
 from ai_service.llm.provider import LLMError, LLMProvider
 from ai_service.llm.types import ChatResult, Message, Usage
 from ai_service.prompts import PromptError, load_prompt
+from ai_service.router.router import Router
+from ai_service.router.schema import RouteDecision
 
 # A little sampling variety, as a customer would get it. make prompt-check uses 0 instead, see
 # ai_service.prompt_check.TEMPERATURE.
@@ -93,8 +95,18 @@ def format_conversation(usage: Usage, cost_model: str, price: ModelPrice | None)
     return f"[conversation | in {usage.input_tokens} tok | out {usage.output_tokens} tok | {cost}]"
 
 
-def repl(session: ChatSession, cost_model: str, price: ModelPrice | None) -> None:
-    """`price` is the price of `cost_model`, or None when pricing.toml has none for it."""
+def format_route(decision: RouteDecision) -> str:
+    """Debug line for a route decision; entities only when the message stated them."""
+    entities = ", ".join(
+        f"{name}={value}" for name, value in decision.entities if value is not None
+    )
+    parts = [decision.intent, decision.language, f"conf {decision.confidence:.2f}"]
+    return f"[route {' | '.join([*parts, entities] if entities else parts)}]"
+
+
+def repl(session: ChatSession, router: Router, cost_model: str, price: ModelPrice | None) -> None:
+    """Routes each message (shown as a debug line, not used for the answer yet), then answers it.
+    `price` is the price of `cost_model`, or None when pricing.toml has none for it."""
     print("TelekomMK chat. Type /exit to quit.")
     while True:
         try:
@@ -107,6 +119,7 @@ def repl(session: ChatSession, cost_model: str, price: ModelPrice | None) -> Non
         if text == "/exit":
             return
         try:
+            print(format_route(router.route(text)))
             turn = session.send(text)
         except (LLMError, ContextOverflowError) as exc:
             print(f"error: {exc}", file=sys.stderr)
@@ -139,8 +152,15 @@ def main() -> int:
         print(f"error: {exc} (see PROMPT_VERSION in .env.example)", file=sys.stderr)
         return 1
     try:
+        router_prompt = load_prompt("router", settings.router_prompt_version)
+    except PromptError as exc:
+        print(f"error: {exc} (see ROUTER_PROMPT_VERSION in .env.example)", file=sys.stderr)
+        return 1
+    provider = get_provider(settings)
+    router = Router(provider, router_prompt, context_window=settings.llm_context_window)
+    try:
         session = ChatSession(
-            get_provider(settings),
+            provider,
             prompt.text,
             context_window=settings.llm_context_window,
             max_output_tokens=settings.llm_max_output_tokens,
@@ -150,9 +170,9 @@ def main() -> int:
         print(f"error: {exc} (see LLM_CONTEXT_WINDOW in .env.example)", file=sys.stderr)
         return 1
     cost_model = settings.llm_cost_reference_model
-    print(f"prompt: {prompt.name} {prompt.version}")
+    print(f"prompt: {prompt.name} {prompt.version} | {router_prompt.name} {router_prompt.version}")
     try:
-        repl(session, cost_model, prices.get(cost_model))
+        repl(session, router, cost_model, prices.get(cost_model))
     except KeyboardInterrupt:  # Ctrl-C while waiting for the model
         print()
         return 130
