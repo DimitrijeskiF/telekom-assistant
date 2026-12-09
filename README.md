@@ -192,6 +192,7 @@ make test                         # unit tests
 | `make seed` | Recreates the synthetic billing data (1,000 customers, 12 months) |
 | `make chat` | Terminal chat with the configured model, showing tokens, latency and estimated cost |
 | `make prompt-check` | Asks a 10-question smoke set with the chosen prompt version and saves the answers for review |
+| `make router-eval` | Measures the intent router on 40 labeled messages: accuracy, confusion table and failures |
 | `make lint` / `make test` | Ruff and unit tests |
 | `make test-integration` | Tests against the running local stack and Ollama |
 | `make smoke` | Quick health check of the local stack |

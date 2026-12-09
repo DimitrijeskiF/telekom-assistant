@@ -21,6 +21,7 @@ user reviews every diff.
 | `data/seed/` | Synthetic billing system: `schema.sql` (schema `billing`) and the `telekom-seed` generator (uv member) |
 | `evals/` | RAG and agent evaluation datasets and harness (not part of `make test`) |
 | `evals/prompt_smoke/` | `questions.yaml` smoke set for `make prompt-check`; answers per prompt version in `results/<version>.md` |
+| `evals/router/` | `labeled.yaml` (40 messages with expected intent and language) for `make router-eval`; reports per router prompt version in `results/<version>.md` |
 | `ml/` | ML experiments (MLflow; `mlruns/` is gitignored) |
 | `docs/adr/` | Architecture Decision Records |
 | `infra/terraform/bootstrap/` | One-time Terraform remote-state setup (**read-only for Claude**) |
@@ -69,6 +70,7 @@ user reviews every diff.
 | `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
 | `make chat` | Chat REPL against `LLM_MODEL` (sends as much history as fits `LLM_CONTEXT_WINDOW`; prints tokens, latency and estimated hosted cost); `/exit` quits; needs Ollama |
 | `make prompt-check` | Asks the 10 questions in `evals/prompt_smoke/questions.yaml` with the support prompt `PROMPT_VERSION` (override: `make prompt-check PROMPT_VERSION=v2`) and writes answers, tokens and latency to `evals/prompt_smoke/results/<version>.md`; needs Ollama |
+| `make router-eval` | Routes the 40 messages in `evals/router/labeled.yaml` with the router prompt `ROUTER_PROMPT_VERSION` (override: `make router-eval ROUTER_PROMPT_VERSION=v2`); prints intent and language accuracy, a confusion table and the failures, and writes them to `evals/router/results/<version>.md`; needs Ollama |
 | `make up` | Start postgres + redis; returns once they are healthy |
 | `make up-obs` | Same, plus phoenix (profile `obs`) |
 | `make up-aws` | Same, plus AWS Emulator (profile `aws`; builds the image on first run) |
