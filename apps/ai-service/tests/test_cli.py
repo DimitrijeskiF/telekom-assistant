@@ -18,6 +18,7 @@ from ai_service.llm.types import ChatResult, Message, Usage
 
 SYSTEM = Message(role="system", content="SYS")
 MAX_OUTPUT = 100
+TEMPERATURE = 0.7  # neither the chat's 0.2 nor prompt-check's 0, so a pass-through shows
 HUGE = "x" * 10_000
 
 
@@ -35,12 +36,13 @@ def request_size(*messages: Message) -> int:
 
 
 class FakeProvider:
-    """Records the messages and max_tokens of every call and answers from a script; an LLMError in
-    the script is raised instead of answered."""
+    """Records the messages, temperature and max_tokens of every call and answers from a script; an
+    LLMError in the script is raised instead of answered."""
 
     def __init__(self, *replies: str | LLMError) -> None:
         self._replies = list(replies)
         self.calls: list[list[Message]] = []
+        self.temperatures: list[float] = []
         self.max_tokens: list[int | None] = []
 
     def chat(
@@ -51,6 +53,7 @@ class FakeProvider:
         max_tokens: int | None = None,
     ) -> ChatResult:
         self.calls.append(list(messages))
+        self.temperatures.append(temperature)
         self.max_tokens.append(max_tokens)
         reply = self._replies.pop(0)
         if isinstance(reply, LLMError):
@@ -69,6 +72,7 @@ def make_session(provider: FakeProvider, max_input_tokens: int = 4000) -> ChatSe
         "SYS",
         context_window=max_input_tokens + MAX_OUTPUT,
         max_output_tokens=MAX_OUTPUT,
+        temperature=TEMPERATURE,
     )
 
 
@@ -94,11 +98,12 @@ def test_each_turn_sends_the_full_history_when_it_fits() -> None:
     assert session.history == (SYSTEM, user("Q1"), assistant("A1"), user("Q2"), assistant("A2"))
 
 
-def test_sends_max_output_tokens_as_max_tokens() -> None:
+def test_sends_its_temperature_and_max_output_tokens_as_max_tokens() -> None:
     provider = FakeProvider("A")
 
     make_session(provider).send("Q")
 
+    assert provider.temperatures == [TEMPERATURE]
     assert provider.max_tokens == [MAX_OUTPUT]
 
 
@@ -128,7 +133,13 @@ def test_message_too_long_raises_without_calling_the_model() -> None:
 
 def test_system_prompt_too_long_fails_when_the_session_starts() -> None:
     with pytest.raises(ContextOverflowError):
-        ChatSession(FakeProvider(), HUGE, context_window=200, max_output_tokens=MAX_OUTPUT)
+        ChatSession(
+            FakeProvider(),
+            HUGE,
+            context_window=200,
+            max_output_tokens=MAX_OUTPUT,
+            temperature=TEMPERATURE,
+        )
 
 
 def test_failed_turn_leaves_history_and_usage_unchanged() -> None:
@@ -221,15 +232,19 @@ def test_repl_reports_errors_and_keeps_going(
 # --- main ---
 
 
-def test_main_starts_with_the_support_prompt_of_prompt_version(
+def test_main_chats_with_the_support_prompt_of_prompt_version_at_temperature_0_2(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("PROMPT_VERSION", "v1")
-    monkeypatch.setattr(cli, "get_provider", lambda _settings: FakeProvider())
-    monkeypatch.setattr("builtins.input", lambda _prompt: "/exit")
+    provider = FakeProvider("A")
+    monkeypatch.setattr(cli, "get_provider", lambda _settings: provider)
+    lines = iter(["hi", "/exit"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(lines))
 
     assert cli.main() == 0
     assert "prompt: support v1" in capsys.readouterr().out
+    # Only make prompt-check uses temperature 0; the chat stays as customers would get it.
+    assert provider.temperatures == [0.2]
 
 
 def test_main_fails_on_an_unknown_prompt_version(

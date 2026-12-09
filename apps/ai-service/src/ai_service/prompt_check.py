@@ -20,6 +20,10 @@ from ai_service.llm.types import ChatResult
 from ai_service.prompts import Prompt, PromptError, load_prompt
 
 PROMPT_NAME = "support"
+# Greedy decoding: the model always takes its most likely next token, so the same prompt gives the
+# same answers run after run, and a difference between two versions comes from the prompt rather
+# than from sampling. The chat CLI keeps cli.CHAT_TEMPERATURE.
+TEMPERATURE = 0.0
 
 
 class Question(BaseModel):
@@ -71,14 +75,16 @@ def run_questions(
     context_window: int,
     max_output_tokens: int,
 ) -> Iterator[Answer]:
-    """Ask each question in a new single-turn session, so no answer depends on an earlier one.
-    Yields as each answer arrives; raises LLMError or ContextOverflowError on the first failure."""
+    """Ask each question at TEMPERATURE in a new single-turn session, so no answer depends on an
+    earlier one. Yields as each answer arrives; raises LLMError or ContextOverflowError on the
+    first failure."""
     for question in questions:
         session = ChatSession(
             provider,
             prompt.text,
             context_window=context_window,
             max_output_tokens=max_output_tokens,
+            temperature=TEMPERATURE,
         )
         yield Answer(question, session.send(question.text).result)
 
@@ -103,6 +109,7 @@ def render_markdown(prompt: Prompt, model: str, answers: Sequence[Answer], run_a
         f"# Prompt check: {prompt.name} {prompt.version}",
         "",
         f"- Model: {model}",
+        f"- Temperature: {TEMPERATURE:g}",
         f"- Run at: {run_at.isoformat(timespec='seconds')}",
         f"- System prompt: ~{estimate_tokens(prompt.text)} tokens (estimated)",
         f"- Total: in {total_in} tok | out {total_out} tok | {total_ms:.0f} ms",

@@ -27,11 +27,12 @@ PROMPT = Prompt(name="support", version="v1", text="SYS")
 
 
 class FakeProvider:
-    """Answers "answer N" to the Nth call and records the messages of every call. The call numbered
-    `fail_on` raises LLMError instead."""
+    """Answers "answer N" to the Nth call and records the messages and temperature of every call.
+    The call numbered `fail_on` raises LLMError instead."""
 
     def __init__(self, fail_on: int | None = None) -> None:
         self.calls: list[list[Message]] = []
+        self.temperatures: list[float] = []
         self._fail_on = fail_on
 
     def chat(
@@ -42,6 +43,7 @@ class FakeProvider:
         max_tokens: int | None = None,
     ) -> ChatResult:
         self.calls.append(list(messages))
+        self.temperatures.append(temperature)
         if len(self.calls) == self._fail_on:
             raise LLMError("Ollama is down")
         return result(f"answer {len(self.calls)}", 10, 5, 100.0)
@@ -160,6 +162,15 @@ def test_each_question_is_its_own_single_turn_chat() -> None:
     assert [(a.question, a.result.content) for a in answers] == [(q1, "answer 1"), (q2, "answer 2")]
 
 
+def test_every_question_is_asked_at_temperature_0() -> None:
+    # Greedy decoding, so comparing two prompt versions measures the prompt, not sampling noise.
+    provider = FakeProvider()
+
+    run(provider, [make_question("q1"), make_question("q2")])
+
+    assert provider.temperatures == [0.0, 0.0]
+
+
 def test_llm_error_stops_the_run() -> None:
     provider = FakeProvider(fail_on=2)
 
@@ -184,7 +195,7 @@ def test_report_has_header_totals_table_and_one_section_per_question() -> None:
     report = render_markdown(PROMPT, "llama3.1:8b", answers, datetime(2026, 12, 9, 14, tzinfo=UTC))
 
     assert report.startswith("# Prompt check: support v1\n")
-    assert "- Model: llama3.1:8b\n" in report
+    assert "- Model: llama3.1:8b\n- Temperature: 0\n" in report
     assert "- Run at: 2026-12-09T14:00:00+00:00\n" in report
     assert "- System prompt: ~1 tokens (estimated)\n" in report
     assert "- Total: in 900 tok | out 30 tok | 2000 ms\n" in report

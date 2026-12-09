@@ -13,6 +13,10 @@ from ai_service.llm.provider import LLMError, LLMProvider
 from ai_service.llm.types import ChatResult, Message, Usage
 from ai_service.prompts import PromptError, load_prompt
 
+# A little sampling variety, as a customer would get it. make prompt-check uses 0 instead, see
+# ai_service.prompt_check.TEMPERATURE.
+CHAT_TEMPERATURE = 0.2
+
 
 class Turn(NamedTuple):
     result: ChatResult
@@ -30,9 +34,11 @@ class ChatSession:
         *,
         context_window: int,
         max_output_tokens: int,
+        temperature: float,
     ) -> None:
         self._provider = provider
         self._max_output_tokens = max_output_tokens
+        self._temperature = temperature
         self._max_input_tokens = context_window - max_output_tokens
         self._history: list[Message] = [Message(role="system", content=system_prompt)]
         self._usage = Usage(input_tokens=0, output_tokens=0)
@@ -58,7 +64,9 @@ class ChatSession:
         user = Message(role="user", content=text)
         # Raises ContextOverflowError before any call if the message cannot fit.
         messages, dropped_turns = fit_history([*self._history, user], self._max_input_tokens)
-        result = self._provider.chat(messages, max_tokens=self._max_output_tokens)
+        result = self._provider.chat(
+            messages, temperature=self._temperature, max_tokens=self._max_output_tokens
+        )
         # Change state only after a successful call: if it raises, the history stays as it was,
         # instead of keeping a user message with no answer that the next turn would send again.
         self._history += [user, Message(role="assistant", content=result.content)]
@@ -136,6 +144,7 @@ def main() -> int:
             prompt.text,
             context_window=settings.llm_context_window,
             max_output_tokens=settings.llm_max_output_tokens,
+            temperature=CHAT_TEMPERATURE,
         )
     except ContextOverflowError as exc:
         print(f"error: {exc} (see LLM_CONTEXT_WINDOW in .env.example)", file=sys.stderr)
