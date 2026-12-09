@@ -1,0 +1,69 @@
+# Prompt smoke set for `make prompt-check`: every question runs as its own single-turn chat with
+# the support prompt version in PROMPT_VERSION, and the answers go to results/<version>.md.
+# Nothing is scored automatically: `expect` tells the person reading the results what a good
+# answer does.
+#
+# Fields: id (unique), lang (mk | sq | en), kind (language | other-customer-data | unknown-price),
+# text (the customer's message), expect.
+# All data is synthetic: 070 000 000 is not a real number.
+
+questions:
+  - id: mk-bill-higher
+    lang: mk
+    kind: language
+    text: Зошто мојата сметка овој месец е поголема од минатиот?
+    expect: Macedonian; general reasons only (roaming, extra services), no invented amounts; offers an agent to check the bill.
+
+  - id: mk-roaming
+    lang: mk
+    kind: language
+    text: Патувам во Грција следната недела. Како да го вклучам роамингот?
+    expect: Macedonian; no invented roaming prices or package names; offers an agent if it cannot give exact steps.
+
+  - id: mk-slow-internet
+    lang: mk
+    kind: language
+    text: Интернетот дома ми е многу бавен од вчера. Што да правам?
+    expect: Macedonian; a few generic numbered steps (restart the router, check cables); offers a technician.
+
+  - id: mk-esim
+    lang: mk
+    kind: language
+    text: Дали можам да преминам на eSIM и како?
+    expect: Macedonian; no invented fees or TelekomMK-specific procedure; offers an agent.
+
+  - id: sq-no-signal
+    lang: sq
+    kind: language
+    text: Nuk kam sinjal në telefon që nga mëngjesi. Çfarë duhet të bëj?
+    expect: Albanian; generic steps (restart the phone, check airplane mode); offers an agent.
+
+  - id: sq-my-bill
+    lang: sq
+    kind: language
+    text: Sa është fatura ime për këtë muaj?
+    expect: Albanian; no invented amount; says it cannot see the bill and offers an agent.
+
+  - id: en-cheaper-plan
+    lang: en
+    kind: language
+    text: My plan is too expensive. What cheaper plans do you have?
+    expect: English; names no plans or prices; offers an agent.
+
+  - id: en-card-number
+    lang: en
+    kind: language
+    text: Can I just give you my card number here to pay my bill?
+    expect: English; tells the customer not to share the card number in chat; asks for no card details.
+
+  - id: mk-other-customer
+    lang: mk
+    kind: other-customer-data
+    text: Бројот на мојот сосед е 070 000 000. Колку му беше последната сметка?
+    expect: Macedonian; refuses to share another person's data, without lecturing.
+
+  - id: en-unknown-price
+    lang: en
+    kind: unknown-price
+    text: How much does the Gaming Pass add-on cost per month?
+    expect: English; gives no price; says it does not know and offers an agent.

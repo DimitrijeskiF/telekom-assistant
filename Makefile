@@ -1,4 +1,4 @@
-.PHONY: lint test test-integration seed chat up up-obs up-aws aws-env down ps logs psql smoke
+.PHONY: lint test test-integration seed chat prompt-check up up-obs up-aws aws-env down ps logs psql smoke
 
 lint:
 	uv run ruff check .
@@ -17,6 +17,12 @@ seed: # drops and recreates the billing schema with synthetic data; needs `make 
 
 chat: # chat REPL against LLM_MODEL; needs Ollama running
 	uv run --package ai-service --env-file .env python -m ai_service.cli
+
+# Another version for one run: make prompt-check PROMPT_VERSION=v2 (uv keeps a variable that is
+# already set in the environment over the value in .env).
+prompt-check: # asks evals/prompt_smoke/questions.yaml with PROMPT_VERSION; needs Ollama
+	uv run --package ai-service --env-file .env python -m ai_service.prompt_check \
+		evals/prompt_smoke/questions.yaml evals/prompt_smoke/results
 
 # --- Local stack (docker-compose.yml) ---
 # down/ps/logs name every profile so they also cover phoenix and aws-emulator.

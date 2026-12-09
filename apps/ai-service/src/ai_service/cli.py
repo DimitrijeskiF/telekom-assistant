@@ -11,12 +11,7 @@ from ai_service.llm.budget import ContextOverflowError, fit_history
 from ai_service.llm.pricing import ModelPrice, load_prices
 from ai_service.llm.provider import LLMError, LLMProvider
 from ai_service.llm.types import ChatResult, Message, Usage
-
-SYSTEM_PROMPT = (
-    "You are the customer support assistant of TelekomMK, a telecom operator. "
-    "Answer briefly and politely, in the language the customer writes in. "
-    "If you do not know something, say so instead of guessing."
-)
+from ai_service.prompts import PromptError, load_prompt
 
 
 class Turn(NamedTuple):
@@ -131,9 +126,14 @@ def main() -> int:
         print(f"error: invalid ai_service/llm/pricing.toml\n{exc}", file=sys.stderr)
         return 1
     try:
+        prompt = load_prompt("support", settings.prompt_version)
+    except PromptError as exc:
+        print(f"error: {exc} (see PROMPT_VERSION in .env.example)", file=sys.stderr)
+        return 1
+    try:
         session = ChatSession(
             get_provider(settings),
-            SYSTEM_PROMPT,
+            prompt.text,
             context_window=settings.llm_context_window,
             max_output_tokens=settings.llm_max_output_tokens,
         )
@@ -141,6 +141,7 @@ def main() -> int:
         print(f"error: {exc} (see LLM_CONTEXT_WINDOW in .env.example)", file=sys.stderr)
         return 1
     cost_model = settings.llm_cost_reference_model
+    print(f"prompt: {prompt.name} {prompt.version}")
     try:
         repl(session, cost_model, prices.get(cost_model))
     except KeyboardInterrupt:  # Ctrl-C while waiting for the model

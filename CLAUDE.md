@@ -12,6 +12,7 @@ user reviews every diff.
 | Path | What lives there |
 |---|---|
 | `apps/ai-service/` | Python FastAPI + LangGraph service: RAG retrieval and agent orchestration |
+| `apps/ai-service/prompts/` | Versioned system prompts, `<name>_<version>.md`; never edit a used version, add the next one |
 | `apps/gateway/` | TypeScript/NestJS public API gateway in front of the ai-service (pnpm) |
 | `services/mcp-billing/` | MCP server with billing tools: get_bill, get_usage, list_plans, change_plan |
 | `services/mcp-network/` | MCP server with network tools: check_outage, create_ticket |
@@ -19,6 +20,7 @@ user reviews every diff.
 | `data/` | Fictional TelekomMK source documents and fixtures |
 | `data/seed/` | Synthetic billing system: `schema.sql` (schema `billing`) and the `telekom-seed` generator (uv member) |
 | `evals/` | RAG and agent evaluation datasets and harness (not part of `make test`) |
+| `evals/prompt_smoke/` | `questions.yaml` smoke set for `make prompt-check`; answers per prompt version in `results/<version>.md` |
 | `ml/` | ML experiments (MLflow; `mlruns/` is gitignored) |
 | `docs/adr/` | Architecture Decision Records |
 | `infra/terraform/bootstrap/` | One-time Terraform remote-state setup (**read-only for Claude**) |
@@ -66,6 +68,7 @@ user reviews every diff.
 | `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema) and Ollama running with `LLM_MODEL` pulled |
 | `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
 | `make chat` | Chat REPL against `LLM_MODEL` (sends as much history as fits `LLM_CONTEXT_WINDOW`; prints tokens, latency and estimated hosted cost); `/exit` quits; needs Ollama |
+| `make prompt-check` | Asks the 10 questions in `evals/prompt_smoke/questions.yaml` with the support prompt `PROMPT_VERSION` (override: `make prompt-check PROMPT_VERSION=v2`) and writes answers, tokens and latency to `evals/prompt_smoke/results/<version>.md`; needs Ollama |
 | `make up` | Start postgres + redis; returns once they are healthy |
 | `make up-obs` | Same, plus phoenix (profile `obs`) |
 | `make up-aws` | Same, plus AWS Emulator (profile `aws`; builds the image on first run) |

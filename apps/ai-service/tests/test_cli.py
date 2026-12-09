@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 
 import pytest
+from ai_service import cli
 from ai_service.cli import ChatSession, repl
 from ai_service.llm.budget import (
     REQUEST_OVERHEAD_TOKENS,
@@ -215,3 +216,28 @@ def test_repl_reports_errors_and_keeps_going(
     assert "error: Ollama is down" in captured.err
     assert "error: the system prompt and the latest message need" in captured.err
     assert "assistant> Back up." in captured.out
+
+
+# --- main ---
+
+
+def test_main_starts_with_the_support_prompt_of_prompt_version(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("PROMPT_VERSION", "v1")
+    monkeypatch.setattr(cli, "get_provider", lambda _settings: FakeProvider())
+    monkeypatch.setattr("builtins.input", lambda _prompt: "/exit")
+
+    assert cli.main() == 0
+    assert "prompt: support v1" in capsys.readouterr().out
+
+
+def test_main_fails_on_an_unknown_prompt_version(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("PROMPT_VERSION", "v999")
+
+    assert cli.main() == 1
+    err = capsys.readouterr().err
+    assert "no prompt support v999" in err
+    assert "(see PROMPT_VERSION in .env.example)" in err
