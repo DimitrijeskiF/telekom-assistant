@@ -10,9 +10,10 @@ from ai_service.llm.budget import (
     estimate_message_tokens,
     estimate_tokens,
     estimate_tools_tokens,
+    estimate_usage,
     fit_history,
 )
-from ai_service.llm.types import Message, ToolCall, ToolSpec
+from ai_service.llm.types import Message, ToolCall, ToolSpec, Usage
 
 SYSTEM = Message(role="system", content="You are the TelekomMK support assistant.")
 HUGE = "x" * 10_000
@@ -62,6 +63,19 @@ def test_tools_estimate_is_zero_without_tools_and_grows_with_each_tool() -> None
 
     assert estimate_tools_tokens([]) == 0
     assert 0 < estimate_tools_tokens([spec]) < estimate_tools_tokens([spec, spec])
+
+
+def test_usage_estimate_counts_the_request_as_budgeted_and_the_reply() -> None:
+    spec = ToolSpec(name="get_bill", description="Get the bill.", parameters={"type": "object"})
+    messages = [SYSTEM, user("What is my bill?")]
+
+    usage = estimate_usage(messages, [spec], "Here it is.", [CALL])
+
+    assert usage == Usage(
+        input_tokens=request_size(*messages) + estimate_tools_tokens([spec]),
+        output_tokens=estimate_tokens("Here it is.") + estimate_tokens(CALL.name + CALL.arguments),
+        estimated=True,
+    )
 
 
 # --- fit_history ---

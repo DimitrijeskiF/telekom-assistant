@@ -4,7 +4,7 @@ An AI customer support assistant for TelekomMK, a fictional telecom operator. It
 
 It is built the way a production system would be: retrieval over company documents, several specialised agents, model access behind one interface, caching on several layers, evaluation and tracing, and infrastructure as code. The whole stack runs on a laptop and deploys to AWS with Terraform.
 
-> **Status:** early development. The foundation and the LLM client are in place; see the [roadmap](#roadmap).
+> **Status:** early development. The foundation and the LLM layer (phase 1) are in place; see the [roadmap](#roadmap).
 > TelekomMK is not a real company, and all data in this repository is synthetic.
 
 ## What it does
@@ -191,7 +191,7 @@ make test                         # unit tests
 | `make up-aws` | Also starts AWS Emulator for local AWS APIs |
 | `make down` | Stops everything; data in volumes is kept |
 | `make seed` | Recreates the synthetic billing data (1,000 customers, 12 months) |
-| `make chat` | Terminal chat with the configured model, showing tokens, latency and estimated cost. With `CUSTOMER_ID=42` it simulates that logged-in customer, and the model can look up their bill |
+| `make chat` | Terminal chat with the configured model: answers stream in as they are generated, followed by time to first token, total time, tokens and estimated cost. With `CUSTOMER_ID=42` it simulates that logged-in customer, and the model can look up their bill |
 | `make prompt-check` | Asks a 10-question smoke set with the chosen prompt version and saves the answers for review |
 | `make router-eval` | Measures the intent router on 40 labeled messages: accuracy, confusion table and failures |
 | `make lint` / `make test` | Ruff and unit tests |
@@ -221,7 +221,7 @@ docs/                Architecture decisions and notes
 | Phase | Scope | Status |
 |---|---|---|
 | 0. Foundation | Monorepo, local stack, AWS Emulator, Terraform state bucket, synthetic billing data | Done |
-| 1. LLM fundamentals | Provider interface, token budgets, prompts, structured output, function calling, streaming | In progress |
+| 1. LLM fundamentals | Provider interface, token budgets, prompts, structured output, function calling, streaming, retries | Done |
 | 2. Ingestion | Parsing, chunking strategies, embeddings, pgvector and full-text indexes | Planned |
 | 3. Retrieval and generation | Hybrid search, reranking, citations, streaming API | Planned |
 | 4. Evaluation and tracing | Golden sets, retrieval metrics, LLM-as-judge, Phoenix, data quality checks | Planned |

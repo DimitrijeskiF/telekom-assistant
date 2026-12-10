@@ -4,7 +4,7 @@ opens a database connection."""
 from typing import Literal, Self, assert_never
 
 import psycopg
-from pydantic import Field, PositiveInt, SecretStr, model_validator
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from ai_service.llm.ollama import OllamaProvider
@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     llm_model: str = "llama3.1:8b"
     # str, not HttpUrl: HttpUrl normalises to a trailing "/", and the provider appends "/v1".
     ollama_base_url: str = "http://localhost:11434"
+    # Seconds to open the connection to the model server.
+    llm_connect_timeout_s: PositiveFloat = 5.0
+    # Seconds to wait for the next bytes of a response: the longest pause in a stream, and for a
+    # call that does not stream (structured output) the whole generation, as nothing comes before.
+    llm_read_timeout_s: PositiveFloat = 120.0
     # Tokens the model sees per call, prompt and answer together. Must match the context length
     # Ollama runs the model with: its OpenAI-compatible /v1 API cannot set it per request.
     llm_context_window: PositiveInt = 4096
@@ -44,7 +49,12 @@ class Settings(BaseSettings):
 
 def get_provider(settings: Settings) -> LLMProvider:
     if settings.llm_provider == "ollama":
-        return OllamaProvider(base_url=settings.ollama_base_url, model=settings.llm_model)
+        return OllamaProvider(
+            base_url=settings.ollama_base_url,
+            model=settings.llm_model,
+            connect_timeout_s=settings.llm_connect_timeout_s,
+            read_timeout_s=settings.llm_read_timeout_s,
+        )
     # Unreachable while the Literal has one value; a type checker flags this line as soon as a
     # new provider is added to the Literal without a branch above.
     assert_never(settings.llm_provider)

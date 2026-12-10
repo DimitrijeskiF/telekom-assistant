@@ -1,13 +1,14 @@
 """ChatSession and the REPL against a fake LLMProvider. The fake does not inherit from anything:
-it satisfies the Protocol by having matching chat() and chat_structured() methods."""
+it satisfies the Protocol by having matching chat(), stream() and chat_structured() methods."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from decimal import Decimal
+from itertools import count
 from typing import Any, Self
 
 import pytest
 from ai_service import cli
-from ai_service.cli import ChatSession, repl
+from ai_service.cli import ChatSession, TurnPrinter, format_stats, repl
 from ai_service.config import DatabaseSettings
 from ai_service.llm.budget import (
     REQUEST_OVERHEAD_TOKENS,
@@ -17,11 +18,11 @@ from ai_service.llm.budget import (
 )
 from ai_service.llm.pricing import ModelPrice
 from ai_service.llm.provider import LLMError
-from ai_service.llm.types import ChatResult, Message, ToolCall, ToolSpec, Usage
+from ai_service.llm.types import ChatResult, Message, StreamEvent, ToolCall, ToolSpec, Usage
 from ai_service.prompts import Prompt
 from ai_service.router.router import Router
 from ai_service.router.schema import RouteDecision, RouteEntities
-from ai_service.tools.loop import LIMIT_ANSWER, Tool
+from ai_service.tools.loop import LIMIT_ANSWER, Tool, ToolRun
 from pydantic import BaseModel, ConfigDict
 
 SYSTEM = Message(role="system", content="SYS")
@@ -62,8 +63,9 @@ def request_size(*messages: Message) -> int:
 class FakeProvider:
     """chat() records the messages, temperature, max_tokens and tools of every call and answers
     from a script: a str is a text answer, a tuple of ToolCalls a reply that asks for them, and an
-    LLMError is raised instead of answered. chat_structured() records the routed text and returns
-    ROUTE, or raises `route_error`."""
+    LLMError is raised instead of answered. stream() streams chat()'s reply: its text in two
+    chunks, then the result. chat_structured() records the routed text and returns ROUTE, or raises
+    `route_error`."""
 
     def __init__(
         self, *replies: str | tuple[ToolCall, ...] | LLMError, route_error: LLMError | None = None
@@ -98,6 +100,19 @@ class FakeProvider:
             latency_ms=42.0,
             tool_calls=() if isinstance(reply, str) else reply,
         )
+
+    def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
+    ) -> Iterator[StreamEvent]:
+        result = self.chat(messages, temperature=temperature, max_tokens=max_tokens, tools=tools)
+        half = len(result.content) // 2
+        yield from (part for part in (result.content[:half], result.content[half:]) if part)
+        yield result
 
     def chat_structured[ModelT: BaseModel](
         self,
@@ -247,7 +262,9 @@ def run_repl(
     inputs: list[str],
     price: ModelPrice | None = None,
     router_provider: FakeProvider | None = None,
+    clock: Callable[[], float] | None = None,
 ) -> None:
+    """Runs the REPL on `inputs`. The default clock moves one second each time it is read."""
     lines = iter(inputs)
     monkeypatch.setattr("builtins.input", lambda _prompt: next(lines))
     router = Router(
@@ -255,7 +272,7 @@ def run_repl(
         Prompt(name="router", version="v1", text="ROUTE"),
         context_window=8192,
     )
-    repl(session, router, "hosted-model", price)
+    repl(session, router, "hosted-model", price, clock=clock or count().__next__)
 
 
 def test_repl_prints_the_route_decision_before_the_answer(
@@ -303,12 +320,14 @@ def test_repl_prints_answer_stats_and_conversation_cost(
 ) -> None:
     provider = FakeProvider("Hello!")
     price = ModelPrice(input_usd_per_mtok=Decimal(1), output_usd_per_mtok=Decimal(2))
+    # The clock is read when the answer starts, at its first chunk, and when the turn is done.
+    clock = iter([10.0, 10.25, 11.5]).__next__
 
-    run_repl(monkeypatch, make_session(provider), ["hi", "   ", "/exit"], price)
+    run_repl(monkeypatch, make_session(provider), ["hi", "   ", "/exit"], price, clock=clock)
 
     out = capsys.readouterr().out
-    assert "assistant> Hello!" in out
-    assert "[fake-model | in 7 tok | out 3 tok | 42 ms]" in out
+    assert "assistant> Hello!\n" in out  # streamed as "Hel" + "lo!", then the line ends
+    assert "[fake-model | in 7 tok | out 3 tok | ttft 250 ms | total 1500 ms]" in out
     # (7 * $1 + 3 * $2) per million tokens
     assert "[conversation | in 7 tok | out 3 tok | ~$0.000013 on hosted-model]" in out
     assert len(provider.calls) == 1  # the blank line was skipped
@@ -359,7 +378,7 @@ def test_repl_prints_each_tool_call_before_the_answer_and_counts_both_calls(
     out = capsys.readouterr().out
     tool_line = '[tool echo {"text": "hi"} -> {"echo": "hi"}]'
     assert out.index(tool_line) < out.index("assistant> Done.")
-    assert "[fake-model | 2 calls | in 14 tok | out 6 tok | 84 ms]" in out
+    assert "[fake-model | 2 calls | in 14 tok | out 6 tok | ttft 1000 ms | total 2000 ms]" in out
 
 
 def test_repl_warns_when_the_tool_loop_gives_up(
@@ -372,6 +391,71 @@ def test_repl_warns_when_the_tool_loop_gives_up(
     captured = capsys.readouterr()
     assert "warning: no answer after 3 model calls" in captured.err
     assert f"assistant> {LIMIT_ANSWER}" in captured.out
+    assert "ttft - | total 1000 ms" in captured.out  # no text streamed: the fallback is ours
+
+
+class BreaksMidStream(FakeProvider):
+    """Streams the start of an answer, then loses the connection."""
+
+    def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
+    ) -> Iterator[StreamEvent]:
+        yield "Your bill is"
+        raise LLMError("Ollama call failed: Connection error.")
+
+
+def test_repl_ends_a_broken_answer_line_before_the_error_and_keeps_no_history(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session = make_session(BreaksMidStream())
+
+    run_repl(monkeypatch, session, ["my bill?", "/exit"])
+
+    captured = capsys.readouterr()
+    assert "assistant> Your bill is\n" in captured.out
+    assert "error: Ollama call failed: Connection error." in captured.err
+    assert session.history == (SYSTEM,)
+
+
+# --- TurnPrinter and format_stats ---
+
+
+def test_turn_printer_streams_text_and_puts_tool_lines_on_their_own_lines(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    printer = TurnPrinter(iter([0.0, 0.5]).__next__)  # created at 0.0, first text at 0.5
+
+    printer.text("Let me ")
+    printer.text("check.")
+    printer.tool_run(ToolRun(CALL, '{"echo": "hi"}'))
+    printer.text("Done.")
+    printer.end_line()
+
+    lines = [
+        "assistant> Let me check.",
+        '[tool echo {"text": "hi"} -> {"echo": "hi"}]',
+        "assistant> Done.",
+    ]
+    assert capsys.readouterr().out == "".join(f"{line}\n" for line in lines)
+    assert printer.ttft_ms == 500.0
+
+
+def test_stats_mark_estimated_tokens_and_a_turn_without_text() -> None:
+    estimated = ChatResult(
+        content="",
+        model="fake-model",
+        usage=Usage(input_tokens=7, output_tokens=3, estimated=True),
+        latency_ms=42.0,
+    )
+
+    assert format_stats([estimated], None, 1234.4) == (
+        "[fake-model | in ~7 tok | out ~3 tok | ttft - | total 1234 ms]"
+    )
 
 
 # --- main ---

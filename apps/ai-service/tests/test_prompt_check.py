@@ -2,7 +2,7 @@
 LLMProvider, the markdown report and main(). No model is called."""
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -10,7 +10,7 @@ import pytest
 import yaml
 from ai_service import prompt_check
 from ai_service.llm.provider import LLMError
-from ai_service.llm.types import ChatResult, Message, ToolSpec, Usage
+from ai_service.llm.types import ChatResult, Message, StreamEvent, ToolSpec, Usage
 from ai_service.prompt_check import (
     Answer,
     Question,
@@ -28,7 +28,8 @@ PROMPT = Prompt(name="support", version="v1", text="SYS")
 
 class FakeProvider:
     """Answers "answer N" to the Nth call and records the messages and temperature of every call.
-    The call numbered `fail_on` raises LLMError instead."""
+    The call numbered `fail_on` raises LLMError instead. The questions go through ChatSession,
+    which streams: stream() yields chat()'s whole reply as one chunk, then the result."""
 
     def __init__(self, fail_on: int | None = None) -> None:
         self.calls: list[list[Message]] = []
@@ -49,6 +50,18 @@ class FakeProvider:
         if len(self.calls) == self._fail_on:
             raise LLMError("Ollama is down")
         return result(f"answer {len(self.calls)}", 10, 5, 100.0)
+
+    def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
+    ) -> Iterator[StreamEvent]:
+        reply = self.chat(messages, temperature=temperature, max_tokens=max_tokens, tools=tools)
+        yield reply.content
+        yield reply
 
 
 def result(content: str, input_tokens: int, output_tokens: int, latency_ms: float) -> ChatResult:

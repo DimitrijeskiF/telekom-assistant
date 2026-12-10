@@ -54,6 +54,16 @@ class Usage(BaseModel):
 
     input_tokens: int
     output_tokens: int
+    # True when the server did not report the counts and they come from ai_service.llm.budget's
+    # estimate instead. A sum is estimated as soon as one of its parts is.
+    estimated: bool = False
+
+    def __add__(self, other: Self) -> Self:
+        return type(self)(
+            input_tokens=self.input_tokens + other.input_tokens,
+            output_tokens=self.output_tokens + other.output_tokens,
+            estimated=self.estimated or other.estimated,
+        )
 
 
 class ChatResult(BaseModel):
@@ -64,3 +74,8 @@ class ChatResult(BaseModel):
     usage: Usage
     latency_ms: float
     tool_calls: tuple[ToolCall, ...] = ()
+
+
+# What LLMProvider.stream yields: the reply's text in chunks as the server produces them, then one
+# ChatResult for the whole reply (all chunks joined, complete tool calls, usage).
+type StreamEvent = str | ChatResult
