@@ -17,11 +17,12 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 2
 
 
-def describe_errors(exc: ValidationError) -> str:
+def describe_errors(exc: ValidationError, *, root: str = "reply") -> str:
     """`loc: msg` per error, e.g. "confidence: Input should be less than or equal to 1". Short and
-    free of the input values and documentation URLs that str(exc) includes."""
+    free of the input values and documentation URLs that str(exc) includes. `root` names what
+    failed as a whole, such as invalid JSON, where an error has no field location."""
     return "; ".join(
-        f"{'.'.join(str(part) for part in error['loc']) or 'reply'}: {error['msg']}"
+        f"{'.'.join(str(part) for part in error['loc']) or root}: {error['msg']}"
         for error in exc.errors(include_url=False)
     )
 

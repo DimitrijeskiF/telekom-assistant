@@ -4,11 +4,12 @@ oldest turns of a conversation so a request fits the model's context window.
 Estimates are only for deciding what to send. Real counts come from the provider after the call
 (ChatResult.usage)."""
 
+import json
 from collections.abc import Sequence
 from math import ceil
 from typing import NamedTuple
 
-from ai_service.llm.types import Message
+from ai_service.llm.types import Message, ToolSpec
 
 # Chat templates add special tokens around the text. Llama 3 wraps every message in 5
 # (<|start_header_id|>, the role, <|end_header_id|>, "\n\n", <|eot_id|>), and adds 5 more once per
@@ -36,8 +37,19 @@ def estimate_tokens(text: str) -> int:
 
 
 def estimate_message_tokens(message: Message) -> int:
-    """Estimated tokens for one chat message: its content plus the chat template's wrapping."""
-    return estimate_tokens(message.content) + MESSAGE_OVERHEAD_TOKENS
+    """Estimated tokens for one chat message: its content, the name and arguments of any tool calls
+    it makes, and the chat template's wrapping."""
+    calls = sum(estimate_tokens(call.name + call.arguments) for call in message.tool_calls)
+    return estimate_tokens(message.content) + calls + MESSAGE_OVERHEAD_TOKENS
+
+
+def estimate_tools_tokens(tools: Sequence[ToolSpec]) -> int:
+    """Estimated tokens the tool definitions take in every request that offers them. The chat
+    template renders them into the prompt as JSON (Llama 3.1: into the first user message), so
+    they use the same context window as the messages."""
+    if not tools:
+        return 0
+    return estimate_tokens(json.dumps([tool.model_dump() for tool in tools]))
 
 
 class FitResult(NamedTuple):

@@ -1,9 +1,11 @@
-"""Settings from environment variables, and the one place that picks a concrete LLMProvider."""
+"""Settings from environment variables, and the one place that picks a concrete LLMProvider or
+opens a database connection."""
 
 from typing import Literal, Self, assert_never
 
-from pydantic import PositiveInt, model_validator
-from pydantic_settings import BaseSettings
+import psycopg
+from pydantic import Field, PositiveInt, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from ai_service.llm.ollama import OllamaProvider
 from ai_service.llm.provider import LLMProvider
@@ -46,3 +48,36 @@ def get_provider(settings: Settings) -> LLMProvider:
     # Unreachable while the Literal has one value; a type checker flags this line as soon as a
     # new provider is added to the Literal without a branch above.
     assert_never(settings.llm_provider)
+
+
+class DatabaseSettings(BaseSettings):
+    """Postgres connection, from the same POSTGRES_* variables as docker-compose and make seed.
+    Separate from Settings, so commands that need no database (make prompt-check, make router-eval)
+    do not require these variables."""
+
+    model_config = SettingsConfigDict(env_prefix="POSTGRES_")
+
+    host: str = "127.0.0.1"
+    port: PositiveInt = 5432
+    user: str = Field(min_length=1)
+    password: SecretStr = Field(min_length=1)  # SecretStr: shown as ********** in reprs and logs
+    db: str = Field(min_length=1)
+
+
+def connect_db(settings: DatabaseSettings) -> psycopg.Connection:
+    """A read-only connection for the tools.
+
+    - autocommit: every query is its own transaction, so none stays open between tool calls.
+    - default_transaction_read_only: Postgres rejects every write on this session, including the
+      single-statement transactions of autocommit (psycopg's own read_only applies only to the
+      transactions it opens with BEGIN, which autocommit skips). It is a guard against mistakes, not
+      a security boundary: a session may SET it back. That needs a role with only SELECT grants."""
+    return psycopg.connect(
+        host=settings.host,
+        port=settings.port,
+        user=settings.user,
+        password=settings.password.get_secret_value(),
+        dbname=settings.db,
+        autocommit=True,
+        options="-c default_transaction_read_only=on",
+    )

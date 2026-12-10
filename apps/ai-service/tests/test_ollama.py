@@ -11,7 +11,7 @@ from ai_service.config import Settings, get_provider
 from ai_service.llm import ollama
 from ai_service.llm.ollama import OllamaProvider
 from ai_service.llm.provider import LLMError, StructuredOutputError
-from ai_service.llm.types import Message, Usage
+from ai_service.llm.types import Message, ToolCall, ToolSpec, Usage
 from ai_service.router.schema import RouteDecision
 from pydantic import BaseModel, Field
 
@@ -27,9 +27,14 @@ USAGE = {"prompt_tokens": 42, "completion_tokens": 7, "total_tokens": 49}
 
 
 def completion(
-    content: str | None = "Hello!", usage: dict[str, int] | None = USAGE
+    content: str | None = "Hello!",
+    usage: dict[str, int] | None = USAGE,
+    tool_calls: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """A /v1/chat/completions response body as Ollama returns it."""
+    message: dict[str, Any] = {"role": "assistant", "content": content}
+    if tool_calls:
+        message["tool_calls"] = tool_calls
     return {
         "id": "chatcmpl-1",
         "object": "chat.completion",
@@ -38,12 +43,20 @@ def completion(
         "choices": [
             {
                 "index": 0,
-                "message": {"role": "assistant", "content": content},
-                "finish_reason": "stop",
+                "message": message,
+                "finish_reason": "tool_calls" if tool_calls else "stop",
             }
         ],
         "usage": usage,
     }
+
+
+GET_BILL = ToolSpec(
+    name="get_bill",
+    description="Get the bill.",
+    parameters={"type": "object", "properties": {"period": {"type": "string"}}},
+)
+CALL = ToolCall(id="call_abc", name="get_bill", arguments='{"period":"2026-11"}')
 
 
 class FakeOllama:
@@ -100,6 +113,76 @@ def test_default_temperature_and_no_max_tokens() -> None:
     assert body["temperature"] == 0.2
     assert "max_tokens" not in body  # left to the server, not sent as null
     assert "response_format" not in body  # plain chat is free text
+    assert "tools" not in body
+
+
+# --- tools ---
+
+
+def test_sends_tools_in_the_openai_function_format() -> None:
+    fake = FakeOllama(httpx2.Response(200, json=completion()))
+
+    fake.provider().chat(MESSAGES, tools=[GET_BILL])
+
+    assert fake.sent_body()["tools"] == [
+        {
+            "type": "function",
+            "function": {
+                "name": "get_bill",
+                "description": "Get the bill.",
+                "parameters": GET_BILL.parameters,
+            },
+        }
+    ]
+
+
+def test_an_empty_tool_list_sends_no_tools() -> None:
+    fake = FakeOllama(httpx2.Response(200, json=completion()))
+
+    fake.provider().chat(MESSAGES, tools=[])
+
+    assert "tools" not in fake.sent_body()
+
+
+def test_maps_tool_calls_from_a_reply_without_content() -> None:
+    wire_call = {
+        "id": CALL.id,
+        "type": "function",
+        "function": {"name": CALL.name, "arguments": CALL.arguments},
+    }
+    fake = FakeOllama(httpx2.Response(200, json=completion(None, tool_calls=[wire_call])))
+
+    result = fake.provider().chat(MESSAGES, tools=[GET_BILL])
+
+    assert result.content == ""
+    assert result.tool_calls == (CALL,)
+
+
+def test_sends_assistant_tool_calls_and_tool_results_back() -> None:
+    fake = FakeOllama(httpx2.Response(200, json=completion()))
+    conversation = [
+        Message(role="user", content="My bill?"),
+        Message(role="assistant", content="", tool_calls=(CALL,)),
+        Message(role="tool", content='{"total_mkd": 1299}', tool_call_id=CALL.id),
+    ]
+
+    fake.provider().chat(conversation, tools=[GET_BILL])
+
+    assert fake.sent_body()["messages"] == [
+        {"role": "user", "content": "My bill?"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "call_abc",
+                    "type": "function",
+                    "function": {"name": "get_bill", "arguments": '{"period":"2026-11"}'},
+                }
+            ],
+        },
+        {"role": "tool", "tool_call_id": "call_abc", "content": '{"total_mkd": 1299}'},
+    ]
 
 
 def test_measures_latency_around_the_call(monkeypatch: pytest.MonkeyPatch) -> None:

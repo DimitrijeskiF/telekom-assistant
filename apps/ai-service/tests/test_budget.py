@@ -3,17 +3,20 @@ check the trimming rules, not the exact numbers of the heuristic."""
 
 import pytest
 from ai_service.llm.budget import (
+    MESSAGE_OVERHEAD_TOKENS,
     REQUEST_OVERHEAD_TOKENS,
     ContextOverflowError,
     FitResult,
     estimate_message_tokens,
     estimate_tokens,
+    estimate_tools_tokens,
     fit_history,
 )
-from ai_service.llm.types import Message
+from ai_service.llm.types import Message, ToolCall, ToolSpec
 
 SYSTEM = Message(role="system", content="You are the TelekomMK support assistant.")
 HUGE = "x" * 10_000
+CALL = ToolCall(id="call_1", name="get_bill", arguments='{"period": "2026-11"}')
 
 
 def user(text: str) -> Message:
@@ -47,6 +50,20 @@ def test_estimate_charges_cyrillic_double() -> None:
     assert estimate_tokens("здравото") == 4
 
 
+def test_message_estimate_counts_tool_call_names_and_arguments() -> None:
+    message = Message(role="assistant", content="", tool_calls=(CALL, CALL))
+
+    expected = 2 * estimate_tokens(CALL.name + CALL.arguments) + MESSAGE_OVERHEAD_TOKENS
+    assert estimate_message_tokens(message) == expected
+
+
+def test_tools_estimate_is_zero_without_tools_and_grows_with_each_tool() -> None:
+    spec = ToolSpec(name="get_bill", description="Get the bill.", parameters={"type": "object"})
+
+    assert estimate_tools_tokens([]) == 0
+    assert 0 < estimate_tools_tokens([spec]) < estimate_tools_tokens([spec, spec])
+
+
 # --- fit_history ---
 
 
@@ -76,8 +93,8 @@ def test_never_splits_a_turn() -> None:
     # with an answer or a tool result whose question is gone.
     turn_1 = [
         user("Q1"),
-        assistant("calling a tool"),
-        Message(role="tool", content="tool result"),
+        Message(role="assistant", content="", tool_calls=(CALL,)),
+        Message(role="tool", content="tool result", tool_call_id=CALL.id),
         assistant("A1"),
     ]
     history = [SYSTEM, *turn_1, user("Q2")]

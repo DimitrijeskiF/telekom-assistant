@@ -86,7 +86,8 @@ def run_questions(
             max_output_tokens=max_output_tokens,
             temperature=TEMPERATURE,
         )
-        yield Answer(question, session.send(question.text).result)
+        # No tools in this session, so every turn is exactly one model call.
+        yield Answer(question, session.send(question.text).results[-1])
 
 
 def _quote(text: str) -> list[str]:

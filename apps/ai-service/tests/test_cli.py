@@ -3,28 +3,47 @@ it satisfies the Protocol by having matching chat() and chat_structured() method
 
 from collections.abc import Sequence
 from decimal import Decimal
+from typing import Any, Self
 
 import pytest
 from ai_service import cli
 from ai_service.cli import ChatSession, repl
+from ai_service.config import DatabaseSettings
 from ai_service.llm.budget import (
     REQUEST_OVERHEAD_TOKENS,
     ContextOverflowError,
     estimate_message_tokens,
+    estimate_tools_tokens,
 )
 from ai_service.llm.pricing import ModelPrice
 from ai_service.llm.provider import LLMError
-from ai_service.llm.types import ChatResult, Message, Usage
+from ai_service.llm.types import ChatResult, Message, ToolCall, ToolSpec, Usage
 from ai_service.prompts import Prompt
 from ai_service.router.router import Router
 from ai_service.router.schema import RouteDecision, RouteEntities
-from pydantic import BaseModel
+from ai_service.tools.loop import LIMIT_ANSWER, Tool
+from pydantic import BaseModel, ConfigDict
 
 SYSTEM = Message(role="system", content="SYS")
 MAX_OUTPUT = 100
 TEMPERATURE = 0.7  # neither the chat's 0.2 nor prompt-check's 0, so a pass-through shows
 HUGE = "x" * 10_000
 ROUTE = RouteDecision(intent="greeting", language="en", confidence=0.9)
+CALL = ToolCall(id="call_1", name="echo", arguments='{"text": "hi"}')
+
+
+class EchoArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+
+
+ECHO = Tool(
+    name="echo",
+    description="Echo the text.",
+    args_model=EchoArgs,
+    handler=lambda args: f'{{"echo": "{args.text}"}}',
+)
 
 
 def user(text: str) -> Message:
@@ -41,16 +60,20 @@ def request_size(*messages: Message) -> int:
 
 
 class FakeProvider:
-    """chat() records the messages, temperature and max_tokens of every call and answers from a
-    script; an LLMError in the script is raised instead of answered. chat_structured() records the
-    routed text and returns ROUTE, or raises `route_error`."""
+    """chat() records the messages, temperature, max_tokens and tools of every call and answers
+    from a script: a str is a text answer, a tuple of ToolCalls a reply that asks for them, and an
+    LLMError is raised instead of answered. chat_structured() records the routed text and returns
+    ROUTE, or raises `route_error`."""
 
-    def __init__(self, *replies: str | LLMError, route_error: LLMError | None = None) -> None:
+    def __init__(
+        self, *replies: str | tuple[ToolCall, ...] | LLMError, route_error: LLMError | None = None
+    ) -> None:
         self._replies = list(replies)
         self._route_error = route_error
         self.calls: list[list[Message]] = []
         self.temperatures: list[float] = []
         self.max_tokens: list[int | None] = []
+        self.tools: list[list[ToolSpec] | None] = []
         self.routed: list[str] = []
 
     def chat(
@@ -59,18 +82,21 @@ class FakeProvider:
         *,
         temperature: float = 0.2,
         max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
     ) -> ChatResult:
         self.calls.append(list(messages))
         self.temperatures.append(temperature)
         self.max_tokens.append(max_tokens)
+        self.tools.append(None if tools is None else list(tools))
         reply = self._replies.pop(0)
         if isinstance(reply, LLMError):
             raise reply
         return ChatResult(
-            content=reply,
+            content=reply if isinstance(reply, str) else "",
             model="fake-model",
             usage=Usage(input_tokens=7, output_tokens=3),
             latency_ms=42.0,
+            tool_calls=() if isinstance(reply, str) else reply,
         )
 
     def chat_structured[ModelT: BaseModel](
@@ -86,13 +112,16 @@ class FakeProvider:
         return response_model.model_validate(ROUTE.model_dump())
 
 
-def make_session(provider: FakeProvider, max_input_tokens: int = 4000) -> ChatSession:
+def make_session(
+    provider: FakeProvider, max_input_tokens: int = 4000, tools: Sequence[Tool[Any]] = ()
+) -> ChatSession:
     return ChatSession(
         provider,
         "SYS",
         context_window=max_input_tokens + MAX_OUTPUT,
         max_output_tokens=MAX_OUTPUT,
         temperature=TEMPERATURE,
+        tools=tools,
     )
 
 
@@ -125,6 +154,31 @@ def test_sends_its_temperature_and_max_output_tokens_as_max_tokens() -> None:
 
     assert provider.temperatures == [TEMPERATURE]
     assert provider.max_tokens == [MAX_OUTPUT]
+    assert provider.tools == [None]  # no tools: a plain chat request, as before tools existed
+
+
+def test_tool_definitions_come_out_of_the_input_budget() -> None:
+    session = make_session(FakeProvider(), max_input_tokens=4000, tools=[ECHO])
+
+    assert session.max_input_tokens == 4000 - estimate_tools_tokens([ECHO.spec])
+
+
+def test_tool_turn_keeps_calls_and_results_in_history_and_sums_usage() -> None:
+    provider = FakeProvider((CALL,), "Done.")
+    session = make_session(provider, tools=[ECHO])
+
+    turn = session.send("Q")
+
+    assert turn.answer == "Done."
+    assert provider.tools == [[ECHO.spec], [ECHO.spec]]
+    assert session.history == (
+        SYSTEM,
+        user("Q"),
+        Message(role="assistant", content="", tool_calls=(CALL,)),
+        Message(role="tool", content='{"echo": "hi"}', tool_call_id=CALL.id),
+        assistant("Done."),
+    )
+    assert session.usage == Usage(input_tokens=14, output_tokens=6)  # both model calls
 
 
 def test_trims_oldest_turns_but_keeps_the_full_transcript() -> None:
@@ -295,24 +349,114 @@ def test_repl_reports_errors_and_keeps_going(
     assert "assistant> Back up." in captured.out
 
 
+def test_repl_prints_each_tool_call_before_the_answer_and_counts_both_calls(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session = make_session(FakeProvider((CALL,), "Done."), tools=[ECHO])
+
+    run_repl(monkeypatch, session, ["hi", "/exit"])
+
+    out = capsys.readouterr().out
+    tool_line = '[tool echo {"text": "hi"} -> {"echo": "hi"}]'
+    assert out.index(tool_line) < out.index("assistant> Done.")
+    assert "[fake-model | 2 calls | in 14 tok | out 6 tok | 84 ms]" in out
+
+
+def test_repl_warns_when_the_tool_loop_gives_up(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session = make_session(FakeProvider((CALL,), (CALL,), (CALL,)), tools=[ECHO])
+
+    run_repl(monkeypatch, session, ["hi", "/exit"])
+
+    captured = capsys.readouterr()
+    assert "warning: no answer after 3 model calls" in captured.err
+    assert f"assistant> {LIMIT_ANSWER}" in captured.out
+
+
 # --- main ---
 
 
-def test_main_routes_then_chats_with_the_configured_prompt_versions(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+class FakeConnection:
+    """Stands in for the psycopg connection main() opens; records that it was closed."""
+
+    def __init__(self) -> None:
+        self.closed = False
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.closed = True
+
+
+def set_prompt_versions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROMPT_VERSION", "v1")
     monkeypatch.setenv("ROUTER_PROMPT_VERSION", "v1")
+
+
+def test_main_with_a_customer_id_offers_get_bill_and_closes_the_connection(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_prompt_versions(monkeypatch)
+    for name, value in {"USER": "u", "PASSWORD": "p", "DB": "d"}.items():
+        monkeypatch.setenv(f"POSTGRES_{name}", value)
+    connection = FakeConnection()
+    connected_with: list[DatabaseSettings] = []
+
+    def fake_connect_db(settings: DatabaseSettings) -> FakeConnection:
+        connected_with.append(settings)
+        return connection
+
+    monkeypatch.setattr(cli, "connect_db", fake_connect_db)
     provider = FakeProvider("A")
     monkeypatch.setattr(cli, "get_provider", lambda _settings: provider)
     lines = iter(["hi", "/exit"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(lines))
 
-    assert cli.main() == 0
+    assert cli.main(["--customer-id", "42"]) == 0
+
+    assert "session: customer 42 | tools: get_bill" in capsys.readouterr().out
+    assert [spec.name for spec in provider.tools[0] or []] == ["get_bill"]
+    assert connected_with[0].db == "d"
+    assert connection.closed
+
+
+def test_main_with_a_customer_id_needs_the_postgres_settings(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_prompt_versions(monkeypatch)
+    for name in ("USER", "PASSWORD", "DB"):
+        monkeypatch.delenv(f"POSTGRES_{name}", raising=False)
+
+    assert cli.main(["--customer-id", "42"]) == 1
+    assert "error: invalid POSTGRES_* configuration" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "abc"])
+def test_main_rejects_a_customer_id_that_is_not_a_positive_number(value: str) -> None:
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main(["--customer-id", value])
+
+    assert exc_info.value.code == 2  # argparse usage error
+
+
+def test_main_routes_then_chats_with_the_configured_prompt_versions(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_prompt_versions(monkeypatch)
+    provider = FakeProvider("A")
+    monkeypatch.setattr(cli, "get_provider", lambda _settings: provider)
+    lines = iter(["hi", "/exit"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(lines))
+
+    assert cli.main([]) == 0
     out = capsys.readouterr().out
     assert "prompt: support v1 | router v1" in out
+    assert "session: anonymous | tools: none" in out
     assert "[route greeting | en | conf 0.90]" in out
     assert provider.routed == ["hi"]
+    assert provider.tools == [None]  # anonymous: no tools
     # Only make prompt-check uses temperature 0; the chat stays as customers would get it.
     assert provider.temperatures == [0.2]
 
@@ -322,7 +466,7 @@ def test_main_fails_on_an_unknown_prompt_version(
 ) -> None:
     monkeypatch.setenv("PROMPT_VERSION", "v999")
 
-    assert cli.main() == 1
+    assert cli.main([]) == 1
     err = capsys.readouterr().err
     assert "no prompt support v999" in err
     assert "(see PROMPT_VERSION in .env.example)" in err
@@ -334,7 +478,7 @@ def test_main_fails_on_an_unknown_router_prompt_version(
     monkeypatch.setenv("PROMPT_VERSION", "v1")
     monkeypatch.setenv("ROUTER_PROMPT_VERSION", "v999")
 
-    assert cli.main() == 1
+    assert cli.main([]) == 1
     err = capsys.readouterr().err
     assert "no prompt router v999" in err
     assert "(see ROUTER_PROMPT_VERSION in .env.example)" in err

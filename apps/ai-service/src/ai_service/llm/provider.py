@@ -6,7 +6,7 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
-from ai_service.llm.types import ChatResult, Message
+from ai_service.llm.types import ChatResult, Message, ToolSpec
 
 
 class LLMError(RuntimeError):
@@ -30,9 +30,11 @@ class LLMProvider(Protocol):
         *,
         temperature: float = 0.2,
         max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
     ) -> ChatResult:
         """Send the whole conversation and return the model's reply. `max_tokens=None` leaves
-        the limit to the server. Raises LLMError when the call fails."""
+        the limit to the server. With `tools`, the model may answer with ChatResult.tool_calls
+        instead of text; running them is the caller's job. Raises LLMError when the call fails."""
         ...
 
     def chat_structured[ModelT: BaseModel](

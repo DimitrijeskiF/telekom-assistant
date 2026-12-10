@@ -10,7 +10,7 @@ import pytest
 import yaml
 from ai_service import prompt_check
 from ai_service.llm.provider import LLMError
-from ai_service.llm.types import ChatResult, Message, Usage
+from ai_service.llm.types import ChatResult, Message, ToolSpec, Usage
 from ai_service.prompt_check import (
     Answer,
     Question,
@@ -41,7 +41,9 @@ class FakeProvider:
         *,
         temperature: float = 0.2,
         max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
     ) -> ChatResult:
+        assert tools is None  # the smoke check asks without tools
         self.calls.append(list(messages))
         self.temperatures.append(temperature)
         if len(self.calls) == self._fail_on:

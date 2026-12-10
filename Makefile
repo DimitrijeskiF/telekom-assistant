@@ -15,8 +15,11 @@ test-integration: # tests marked integration; needs `make up` and Ollama, replac
 seed: # drops and recreates the billing schema with synthetic data; needs `make up`
 	uv run --package telekom-seed --env-file .env python -m telekom_seed
 
+# Logged in as a customer, with the billing tools: make chat CUSTOMER_ID=42 (needs `make up` and
+# `make seed`). Without CUSTOMER_ID the chat is anonymous and has no tools.
 chat: # chat REPL against LLM_MODEL; needs Ollama running
-	uv run --package ai-service --env-file .env python -m ai_service.cli
+	uv run --package ai-service --env-file .env python -m ai_service.cli \
+		$(if $(CUSTOMER_ID),--customer-id $(CUSTOMER_ID))
 
 # Another version for one run: make prompt-check PROMPT_VERSION=v2 (uv keeps a variable that is
 # already set in the environment over the value in .env).
