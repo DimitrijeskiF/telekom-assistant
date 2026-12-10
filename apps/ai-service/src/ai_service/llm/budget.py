@@ -1,15 +1,16 @@
 """Token budgeting on our side of the API: estimate how many tokens messages need, and trim the
 oldest turns of a conversation so a request fits the model's context window.
 
-Estimates are only for deciding what to send. Real counts come from the provider after the call
-(ChatResult.usage)."""
+Estimates are for deciding what to send. Real counts come from the provider after the call
+(ChatResult.usage); only when a server does not report them does estimate_usage stand in, marked as
+estimated."""
 
 import json
 from collections.abc import Sequence
 from math import ceil
 from typing import NamedTuple
 
-from ai_service.llm.types import Message, ToolSpec
+from ai_service.llm.types import Message, ToolCall, ToolSpec, Usage
 
 # Chat templates add special tokens around the text. Llama 3 wraps every message in 5
 # (<|start_header_id|>, the role, <|end_header_id|>, "\n\n", <|eot_id|>), and adds 5 more once per
@@ -50,6 +51,25 @@ def estimate_tools_tokens(tools: Sequence[ToolSpec]) -> int:
     if not tools:
         return 0
     return estimate_tokens(json.dumps([tool.model_dump() for tool in tools]))
+
+
+def estimate_usage(
+    messages: Sequence[Message],
+    tools: Sequence[ToolSpec],
+    content: str,
+    tool_calls: Sequence[ToolCall],
+) -> Usage:
+    """Usage of a call whose server did not report it: the request as fit_history budgets it, and
+    the reply's text and tool calls. Marked as estimated, so it is never mistaken for a count."""
+    input_tokens = (
+        REQUEST_OVERHEAD_TOKENS
+        + sum(estimate_message_tokens(m) for m in messages)
+        + estimate_tools_tokens(tools)
+    )
+    output_tokens = estimate_tokens(content) + sum(
+        estimate_tokens(call.name + call.arguments) for call in tool_calls
+    )
+    return Usage(input_tokens=input_tokens, output_tokens=output_tokens, estimated=True)
 
 
 class FitResult(NamedTuple):

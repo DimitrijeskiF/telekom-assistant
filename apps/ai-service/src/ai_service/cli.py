@@ -1,4 +1,5 @@
-"""`python -m ai_service.cli` (make chat): a minimal chat REPL for trying the configured model.
+"""`python -m ai_service.cli` (make chat): a minimal chat REPL for trying the configured model. The
+answer is printed as it streams in, with time to first token and total time after it.
 
 `--customer-id 42` (make chat CUSTOMER_ID=42) simulates that customer being logged in: the session,
 not the model, then fixes whose data the billing tools read."""
@@ -6,8 +7,9 @@ not the model, then fixes whose data the billing tools read."""
 import argparse
 import sys
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
+from time import perf_counter
 from typing import Any
 
 import psycopg
@@ -71,8 +73,15 @@ class ChatSession:
         the transcript; it is what a hosted API would bill."""
         return self._usage
 
-    def send(self, text: str) -> ToolLoopResult:
+    def send(
+        self,
+        text: str,
+        *,
+        on_text: Callable[[str], None] | None = None,
+        on_tool_run: Callable[[ToolRun], None] | None = None,
+    ) -> ToolLoopResult:
         """Answer `text`, running the tools the model asks for (at most MAX_ROUNDS model calls).
+        `on_text` and `on_tool_run` see the turn while it happens, as in run_tool_loop.
         Raises ContextOverflowError before any call if the message cannot fit, and LLMError if a
         model call fails."""
         user = Message(role="user", content=text)
@@ -83,28 +92,71 @@ class ChatSession:
             max_input_tokens=self._max_input_tokens,
             temperature=self._temperature,
             max_tokens=self._max_output_tokens,
+            on_text=on_text,
+            on_tool_run=on_tool_run,
         )
         # Change state only after the whole turn succeeded: if a call raises, the history stays as
         # it was, instead of keeping a user message with no answer that the next turn would send
         # again. The tool calls and results stay in the history, so later turns can refer to them.
         self._history += [user, *turn.messages]
-        self._usage = Usage(
-            input_tokens=self._usage.input_tokens + sum(r.usage.input_tokens for r in turn.results),
-            output_tokens=self._usage.output_tokens
-            + sum(r.usage.output_tokens for r in turn.results),
-        )
+        self._usage = sum((r.usage for r in turn.results), self._usage)
         return turn
 
 
-def format_stats(results: Sequence[ChatResult]) -> str:
-    """Tokens and latency of one turn, summed over its model calls."""
+class TurnPrinter:
+    """Prints one turn while it runs: each tool call as soon as it ran, and the answer text chunk by
+    chunk after "assistant> ". Times the turn from when it is created, on `clock` (seconds)."""
+
+    def __init__(self, clock: Callable[[], float]) -> None:
+        self._clock = clock
+        self._start = clock()
+        self._first_text_at: float | None = None
+        self._line_open = False  # answer text was printed without its newline yet
+
+    @property
+    def ttft_ms(self) -> float | None:
+        """Time to first token: from the start to the first text chunk. None if no text came."""
+        if self._first_text_at is None:
+            return None
+        return (self._first_text_at - self._start) * 1000
+
+    def elapsed_ms(self) -> float:
+        return (self._clock() - self._start) * 1000
+
+    def text(self, chunk: str) -> None:
+        if self._first_text_at is None:
+            self._first_text_at = self._clock()
+        if not self._line_open:
+            print("assistant> ", end="")
+            self._line_open = True
+        # flush: stdout is line-buffered in a terminal, and a chunk rarely ends a line.
+        print(chunk, end="", flush=True)
+
+    def tool_run(self, run: ToolRun) -> None:
+        self.end_line()
+        print(format_tool_run(run))
+
+    def end_line(self) -> None:
+        if self._line_open:
+            print()
+            self._line_open = False
+
+
+def format_tokens(usage: Usage) -> str:
+    """Input and output tokens, with ~ in front when they are estimates, not the server's count."""
+    approx = "~" if usage.estimated else ""
+    return f"in {approx}{usage.input_tokens} tok | out {approx}{usage.output_tokens} tok"
+
+
+def format_stats(results: Sequence[ChatResult], ttft_ms: float | None, total_ms: float) -> str:
+    """Tokens of one turn, summed over its model calls, and its time to first token and total time.
+    Both are wall clock from when the answer was asked for, so tool runs and retry waits count."""
     calls = f" | {len(results)} calls" if len(results) > 1 else ""
-    input_tokens = sum(r.usage.input_tokens for r in results)
-    output_tokens = sum(r.usage.output_tokens for r in results)
-    latency_ms = sum(r.latency_ms for r in results)
+    usage = sum((r.usage for r in results), Usage(input_tokens=0, output_tokens=0))
+    ttft = "-" if ttft_ms is None else f"{ttft_ms:.0f} ms"
     return (
-        f"[{results[-1].model}{calls} | in {input_tokens} tok"
-        f" | out {output_tokens} tok | {latency_ms:.0f} ms]"
+        f"[{results[-1].model}{calls} | {format_tokens(usage)}"
+        f" | ttft {ttft} | total {total_ms:.0f} ms]"
     )
 
 
@@ -114,7 +166,7 @@ def format_conversation(usage: Usage, cost_model: str, price: ModelPrice | None)
         if price is not None
         else f"{cost_model}: no price in pricing.toml"
     )
-    return f"[conversation | in {usage.input_tokens} tok | out {usage.output_tokens} tok | {cost}]"
+    return f"[conversation | {format_tokens(usage)} | {cost}]"
 
 
 def format_route(decision: RouteDecision) -> str:
@@ -132,9 +184,17 @@ def format_tool_run(run: ToolRun) -> str:
     return f"[tool {run.call.name} {run.call.arguments} -> {run.output}]"
 
 
-def repl(session: ChatSession, router: Router, cost_model: str, price: ModelPrice | None) -> None:
-    """Routes each message (shown as a debug line, not used for the answer yet), then answers it.
-    `price` is the price of `cost_model`, or None when pricing.toml has none for it."""
+def repl(
+    session: ChatSession,
+    router: Router,
+    cost_model: str,
+    price: ModelPrice | None,
+    *,
+    clock: Callable[[], float] = perf_counter,
+) -> None:
+    """Routes each message (shown as a debug line, not used for the answer yet), then streams the
+    answer. `price` is the price of `cost_model`, or None when pricing.toml has none for it. The
+    turn's times are measured on `clock` from after routing, so they are the answer's own."""
     print("TelekomMK chat. Type /exit to quit.")
     while True:
         try:
@@ -146,27 +206,33 @@ def repl(session: ChatSession, router: Router, cost_model: str, price: ModelPric
             continue
         if text == "/exit":
             return
+        printer: TurnPrinter | None = None
         try:
             print(format_route(router.route(text)))
-            turn = session.send(text)
+            printer = TurnPrinter(clock)
+            turn = session.send(text, on_text=printer.text, on_tool_run=printer.tool_run)
         except (LLMError, ContextOverflowError) as exc:
+            if printer is not None:
+                printer.end_line()  # text that already streamed stays, on a line of its own
             print(f"error: {exc}", file=sys.stderr)
             continue
+        total_ms = printer.elapsed_ms()
+        printer.end_line()
         if turn.dropped_turns:
             print(
                 f"warning: {turn.dropped_turns} oldest turn(s) left out to fit the"
                 f" {session.max_input_tokens}-token input budget",
                 file=sys.stderr,
             )
-        for run in turn.tool_runs:
-            print(format_tool_run(run))
         if turn.hit_limit:
             print(
                 f"warning: no answer after {MAX_ROUNDS} model calls; sent the fallback answer",
                 file=sys.stderr,
             )
-        print(f"assistant> {turn.answer}")
-        print(format_stats(turn.results))
+        # The fallback answer is not the model's, so it never streamed; neither does an empty one.
+        if turn.hit_limit or printer.ttft_ms is None:
+            print(f"assistant> {turn.answer}")
+        print(format_stats(turn.results, printer.ttft_ms, total_ms))
         print(format_conversation(session.usage, cost_model, price))
 
 

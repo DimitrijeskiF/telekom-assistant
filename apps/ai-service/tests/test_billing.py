@@ -10,7 +10,7 @@ from datetime import date
 import psycopg
 import pytest
 from ai_service.config import DatabaseSettings, connect_db
-from ai_service.llm.types import ChatResult, Message, ToolCall, ToolSpec, Usage
+from ai_service.llm.types import ChatResult, Message, StreamEvent, ToolCall, ToolSpec, Usage
 from ai_service.tools.billing import Bill, BillLine, fetch_bill, get_bill_tool
 from ai_service.tools.loop import run_tool, run_tool_loop
 from pydantic import BaseModel
@@ -45,7 +45,8 @@ class FakeFetch:
 
 class ScriptedProvider:
     """chat() replies with the next tuple of ToolCalls from the script, or with a str as the
-    answer."""
+    answer. stream(), which the tool loop calls, yields that reply's text as one chunk, then the
+    reply."""
 
     def __init__(self, *replies: str | tuple[ToolCall, ...]) -> None:
         self._replies = list(replies)
@@ -66,6 +67,19 @@ class ScriptedProvider:
             latency_ms=1.0,
             tool_calls=() if isinstance(reply, str) else reply,
         )
+
+    def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
+    ) -> Iterator[StreamEvent]:
+        result = self.chat(messages, temperature=temperature, max_tokens=max_tokens, tools=tools)
+        if result.content:
+            yield result.content
+        yield result
 
     def chat_structured[ModelT: BaseModel](
         self,

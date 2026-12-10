@@ -6,16 +6,16 @@ here; anything the model gets wrong goes back to it as an error result instead o
 
 import json
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ValidationError
 
 from ai_service.llm.budget import fit_history
-from ai_service.llm.provider import LLMProvider
+from ai_service.llm.provider import LLMError, LLMProvider
 from ai_service.llm.structured import describe_errors
-from ai_service.llm.types import ChatResult, Message, ToolCall, ToolSpec
+from ai_service.llm.types import ChatResult, Message, StreamEvent, ToolCall, ToolSpec
 
 logger = logging.getLogger(__name__)
 
@@ -80,9 +80,15 @@ def run_tool_loop(
     max_input_tokens: int,
     temperature: float,
     max_tokens: int | None,
+    on_text: Callable[[str], None] | None = None,
+    on_tool_run: Callable[[ToolRun], None] | None = None,
 ) -> ToolLoopResult:
     """Answer the conversation `messages` (ending with the user's message), calling `tools` as the
     model asks. With no tools this is a single plain model call.
+
+    Every model call streams. `on_text` gets the text chunks of every round as they arrive,
+    including any text the model writes next to a tool call, and `on_tool_run` gets each tool call
+    right after it ran, so a caller can show the turn while it happens.
 
     Every round trims the conversation to `max_input_tokens` with fit_history, because the tool
     results grow the newest turn. Raises ContextOverflowError when the newest turn alone no longer
@@ -95,7 +101,8 @@ def run_tool_loop(
 
     for round_number in range(1, MAX_ROUNDS + 1):
         sent, dropped_turns = fit_history([*messages, *new_messages], max_input_tokens)
-        result = provider.chat(sent, temperature=temperature, max_tokens=max_tokens, tools=specs)
+        events = provider.stream(sent, temperature=temperature, max_tokens=max_tokens, tools=specs)
+        result = _read_stream(events, on_text)
         results.append(result)
 
         if not result.tool_calls:
@@ -117,9 +124,11 @@ def run_tool_loop(
             Message(role="assistant", content=result.content, tool_calls=result.tool_calls)
         )
         for call in result.tool_calls:
-            output = run_tool(call, by_name)
-            runs.append(ToolRun(call, output))
-            new_messages.append(Message(role="tool", content=output, tool_call_id=call.id))
+            run = ToolRun(call, run_tool(call, by_name))
+            runs.append(run)
+            new_messages.append(Message(role="tool", content=run.output, tool_call_id=call.id))
+            if on_tool_run is not None:
+                on_tool_run(run)
 
     logger.warning(
         "tool loop stopped after %d model calls; unanswered calls: %s",
@@ -135,6 +144,18 @@ def run_tool_loop(
         dropped_turns,
         hit_limit=True,
     )
+
+
+def _read_stream(
+    events: Iterator[StreamEvent], on_text: Callable[[str], None] | None
+) -> ChatResult:
+    """Pass the text chunks of one streamed reply to `on_text` and return its final ChatResult."""
+    for event in events:
+        if isinstance(event, ChatResult):
+            return event
+        if on_text is not None:
+            on_text(event)
+    raise LLMError("the model's stream ended without a result")
 
 
 def run_tool(call: ToolCall, tools: Mapping[str, Tool[Any]]) -> str:

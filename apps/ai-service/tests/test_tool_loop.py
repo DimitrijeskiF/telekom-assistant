@@ -1,11 +1,12 @@
 """run_tool_loop against a scripted fake LLMProvider and a fake tool. No model is called."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 import pytest
 from ai_service.llm.budget import ContextOverflowError
-from ai_service.llm.types import ChatResult, Message, ToolCall, ToolSpec, Usage
+from ai_service.llm.provider import LLMError
+from ai_service.llm.types import ChatResult, Message, StreamEvent, ToolCall, ToolSpec, Usage
 from ai_service.tools.loop import (
     LIMIT_ANSWER,
     MAX_ROUNDS,
@@ -48,7 +49,8 @@ class FakeTool:
 
 class ScriptedProvider:
     """chat() answers from a script: a str is a text answer, a tuple of ToolCalls a reply that asks
-    for them. Records the messages and tools of every call."""
+    for them. Records the messages and tools of every call. stream() streams chat()'s reply: its
+    text in two chunks, then the result."""
 
     def __init__(self, *replies: str | tuple[ToolCall, ...]) -> None:
         self._replies = list(replies)
@@ -73,6 +75,19 @@ class ScriptedProvider:
             latency_ms=5.0,
             tool_calls=() if isinstance(reply, str) else reply,
         )
+
+    def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
+    ) -> Iterator[StreamEvent]:
+        result = self.chat(messages, temperature=temperature, max_tokens=max_tokens, tools=tools)
+        half = len(result.content) // 2
+        yield from (part for part in (result.content[:half], result.content[half:]) if part)
+        yield result
 
     def chat_structured[ModelT: BaseModel](
         self,
@@ -230,6 +245,46 @@ def test_without_tools_it_is_one_plain_call() -> None:
     assert result.answer == "Hello."
     assert result.messages == (Message(role="assistant", content="Hello."),)
     assert result.tool_runs == ()
+
+
+def test_streams_the_text_and_reports_each_tool_run_as_it_happens() -> None:
+    tool_call = call('{"key": "abc"}')
+    provider = ScriptedProvider((tool_call,), "ABC it is.")
+    seen: list[str | ToolRun] = []
+
+    result = run_tool_loop(
+        provider,
+        MESSAGES,
+        [FakeTool().tool()],
+        max_input_tokens=4000,
+        temperature=0.2,
+        max_tokens=100,
+        on_text=seen.append,
+        on_tool_run=seen.append,
+    )
+
+    # The tool ran (and was reported) before the answer's first chunk arrived.
+    assert seen == [ToolRun(tool_call, '{"value": "ABC"}'), "ABC i", "t is."]
+    assert result.answer == "ABC it is."
+
+
+class NoResultProvider(ScriptedProvider):
+    """A broken provider whose stream ends without its ChatResult."""
+
+    def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: Sequence[ToolSpec] | None = None,
+    ) -> Iterator[StreamEvent]:
+        yield "Hi"
+
+
+def test_a_stream_without_a_result_is_an_error() -> None:
+    with pytest.raises(LLMError, match="ended without a result"):
+        run(NoResultProvider(), [])
 
 
 def test_a_tool_result_too_big_for_the_budget_raises() -> None:
