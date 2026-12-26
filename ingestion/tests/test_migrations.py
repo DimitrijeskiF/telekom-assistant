@@ -216,3 +216,22 @@ def test_deleting_a_document_deletes_its_chunks(conn: psycopg.Connection) -> Non
     add_chunk(conn, add_document(conn))
     conn.execute("DELETE FROM kb.documents")
     assert count_chunks(conn) == 0
+
+
+def content_hash_comment() -> str | None:
+    with connect(SCRATCH_DB) as connection:
+        row = connection.execute(
+            """
+            SELECT col_description(attrelid, attnum) FROM pg_attribute
+            WHERE attrelid = 'kb.documents'::regclass AND attname = 'content_hash'
+            """
+        ).fetchone()
+    assert row is not None
+    return row[0]
+
+
+def test_0002_updates_the_content_hash_comment(alembic_config: Config) -> None:
+    command.upgrade(alembic_config, "0002")
+    assert content_hash_comment() == "SHA-256 of the normalized text, in hex"
+    command.downgrade(alembic_config, "0001")
+    assert content_hash_comment() == "SHA-256 of the source file, in hex"

@@ -16,7 +16,8 @@ user reviews every diff.
 | `apps/gateway/` | TypeScript/NestJS public API gateway in front of the ai-service (pnpm) |
 | `services/mcp-billing/` | MCP server with billing tools: get_bill, get_usage, list_plans, change_plan |
 | `services/mcp-network/` | MCP server with network tools: check_outage, create_ticket |
-| `ingestion/` | Document pipeline `telekom-ingestion` (uv member): load → chunk → embed → store in Postgres/pgvector. So far only the schema |
+| `ingestion/` | Document pipeline `telekom-ingestion` (uv member): load → chunk → embed → store in Postgres/pgvector. So far the parser and the schema |
+| `ingestion/src/telekom_ingestion/parse/` | Every file of the manifest (md, html, pdf) → `ParsedDocument`: normalized Markdown, sections with heading path, `content_hash`, warnings |
 | `ingestion/migrations/` | Alembic migrations of schema `kb` (hand-written SQL, no ORM models); version table `public.kb_alembic_version`. Never edit an applied migration, add the next one |
 | `data/` | Fictional TelekomMK source documents and fixtures |
 | `data/seed/` | Synthetic billing system: `schema.sql` (schema `billing`) and the `telekom-seed` generator (uv member) |
@@ -74,6 +75,7 @@ user reviews every diff.
 | `make migrate-down` | Revert the last `kb` migration; needs `make up`. Reverting `0001` deletes the whole knowledge base |
 | `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
 | `make docs` | Regenerate `data/docs/` and its manifest (deterministic, needs no database). Run it after changing a template or a plan; a unit test fails if the committed files are stale |
+| `make parse` | Parse all documents in `data/docs` and write one `.md` per document plus `summary.md` (sections, tables, warnings, duplicates) to `ingestion/parsed/` (gitignored, replaced on every run); needs no database |
 | `make chat` | Chat REPL against `LLM_MODEL` (sends as much history as fits `LLM_CONTEXT_WINDOW`; streams the answer, then prints time to first token, total time, tokens and estimated hosted cost); `/exit` quits; needs Ollama. `make chat CUSTOMER_ID=42` simulates that logged-in customer and gives the model the `get_bill` tool (prints each tool call); needs `make up` and `make seed` |
 | `make prompt-check` | Asks the 10 questions in `evals/prompt_smoke/questions.yaml` with the support prompt `PROMPT_VERSION` (override: `make prompt-check PROMPT_VERSION=v2`) and writes answers, tokens and latency to `evals/prompt_smoke/results/<version>.md`; needs Ollama |
 | `make router-eval` | Routes the 40 messages in `evals/router/labeled.yaml` with the router prompt `ROUTER_PROMPT_VERSION` (override: `make router-eval ROUTER_PROMPT_VERSION=v2`); prints intent and language accuracy, a confusion table and the failures, and writes them to `evals/router/results/<version>.md`; needs Ollama |

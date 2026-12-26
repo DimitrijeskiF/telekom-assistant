@@ -9,6 +9,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Output of make parse
+ingestion/parsed/
+
 # Node
 node_modules/
 dist/

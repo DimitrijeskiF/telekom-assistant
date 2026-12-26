@@ -194,6 +194,7 @@ make test                         # unit tests
 | `make migrate` / `make migrate-down` | Upgrades the knowledge base schema `kb` to the newest migration / reverts the last one (reverting the first deletes the knowledge base) |
 | `make seed` | Recreates the synthetic billing data (1,000 customers, 12 months) |
 | `make docs` | Regenerates the knowledge base in `data/docs`; plan prices come from the billing data |
+| `make parse` | Parses the knowledge base documents and writes the cleaned text and a summary to `ingestion/parsed` |
 | `make chat` | Terminal chat with the configured model: answers stream in as they are generated, followed by time to first token, total time, tokens and estimated cost. With `CUSTOMER_ID=42` it simulates that logged-in customer, and the model can look up their bill |
 | `make prompt-check` | Asks a 10-question smoke set with the chosen prompt version and saves the answers for review |
 | `make router-eval` | Measures the intent router on 40 labeled messages: accuracy, confusion table and failures |
