@@ -16,7 +16,8 @@ user reviews every diff.
 | `apps/gateway/` | TypeScript/NestJS public API gateway in front of the ai-service (pnpm) |
 | `services/mcp-billing/` | MCP server with billing tools: get_bill, get_usage, list_plans, change_plan |
 | `services/mcp-network/` | MCP server with network tools: check_outage, create_ticket |
-| `ingestion/` | Document pipeline: load → chunk → embed → store in Postgres/pgvector |
+| `ingestion/` | Document pipeline `telekom-ingestion` (uv member): load → chunk → embed → store in Postgres/pgvector. So far only the schema |
+| `ingestion/migrations/` | Alembic migrations of schema `kb` (hand-written SQL, no ORM models); version table `public.kb_alembic_version`. Never edit an applied migration, add the next one |
 | `data/` | Fictional TelekomMK source documents and fixtures |
 | `data/seed/` | Synthetic billing system: `schema.sql` (schema `billing`) and the `telekom-seed` generator (uv member) |
 | `data/docgen/` | Knowledge base generator `telekom-docs` (uv member): templates in `content/*.yaml`; prices come from `telekom-seed`, every other number from `content/facts.yaml` |
@@ -68,7 +69,9 @@ user reviews every diff.
 |---|---|
 | `make lint` | `ruff check` and `ruff format --check` on all Python code |
 | `make test` | Unit tests: `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`, `data`), skipping tests marked `integration` |
-| `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema) and Ollama running with `LLM_MODEL` pulled |
+| `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema; the `kb` tests use a scratch database) and Ollama running with `LLM_MODEL` pulled |
+| `make migrate` | Upgrade schema `kb` to the newest Alembic migration; needs `make up` |
+| `make migrate-down` | Revert the last `kb` migration; needs `make up`. Reverting `0001` deletes the whole knowledge base |
 | `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
 | `make docs` | Regenerate `data/docs/` and its manifest (deterministic, needs no database). Run it after changing a template or a plan; a unit test fails if the committed files are stale |
 | `make chat` | Chat REPL against `LLM_MODEL` (sends as much history as fits `LLM_CONTEXT_WINDOW`; streams the answer, then prints time to first token, total time, tokens and estimated hosted cost); `/exit` quits; needs Ollama. `make chat CUSTOMER_ID=42` simulates that logged-in customer and gives the model the `get_bill` tool (prints each tool call); needs `make up` and `make seed` |
