@@ -1,0 +1,26 @@
+# Every number in the knowledge base that the billing data does not have. All values are fictional.
+#
+# Plan names, current prices, GB, minutes and the bill due day are NOT here: they come from
+# telekom_seed, the source of billing.plans. A template never contains an amount itself, and a test
+# fails if a document states an MKD amount that is neither in billing.plans nor in this file.
+
+# Whole MKD, VAT included. call_out, call_in: per minute. sms: per message. data_mb: per MB.
+# Chosen to fit the seeded roaming charges: 100 to 310 MB in `world` costs 4,500 to 14,000 MKD.
+roaming:
+  region: {call_out: 12, call_in: 4, sms: 4, data_mb: 2}
+  eu: {call_out: 18, call_in: 6, sms: 6, data_mb: 3}
+  world: {call_out: 90, call_in: 45, sms: 25, data_mb: 45}
+
+# Monthly prices before 2025-12-01. Every seeded invoice is from that month or later and charges
+# the current price, so these never match an invoice.
+previous_prices:
+  Smart: 649
+  Plus: 929
+
+# Notice for cancelling a contract, in days.
+notice_days: 30
+
+store_hours:
+  street: {weekdays: "08:30–19:00", saturday: "09:00–15:00"}
+  mall: {weekdays: "10:00–21:00", saturday: "10:00–21:00", sunday: "11:00–19:00"}
+  small: {weekdays: "09:00–17:00", saturday: "09:00–13:00"}

@@ -1,0 +1,405 @@
+# Short questions and answers: billing, payments, eSIM, SIM replacement, contract and cancellation.
+#
+# Planted here: two near-duplicates (near_duplicate_of). They repeat an answer with small changes in
+# wording and never contradict it.
+#
+# Fees that the billing data does not have (SIM replacement, early termination) are mentioned
+# without an amount.
+
+docs:
+  # --- billing ---
+  - doc_id: faq-bill-due-date
+    title: "До кога треба да ја платам сметката?"
+    language: mk
+    effective_date: 2025-12-01
+    body: |
+      Рокот за плаќање е {due_day}-ти во месецот што следува по месецот за кој е сметката. На пример, сметката за ноември се плаќа најдоцна до {due_day} декември.
+
+      Рокот е ист за сите корисници и е наведен на секоја сметка. Ако не платите до тој датум, сметката добива статус „задоцнета“.
+
+      Статусот на Вашите сметки може да го проверите во апликацијата Мој TelekomMK.
+
+  - doc_id: faq-bill-due-date-web
+    title: "Рок за плаќање на сметката"
+    language: mk
+    effective_date: 2026-01-15
+    format: html
+    near_duplicate_of: faq-bill-due-date
+    body: |
+      Рокот за плаќање е {due_day}-ти во месецот што следува по месецот за кој е сметката. На пример, сметката за март се плаќа најдоцна до {due_day} април.
+
+      Рокот е ист за сите корисници и е наведен на секоја сметка. Доколку не платите до тој датум, сметката добива статус „задоцнета“.
+
+      Статусот на сметките може да го проверите во апликацијата Мој TelekomMK или во продавница.
+
+  - doc_id: faq-bill-higher
+    title: "Зошто сметката ми е повисока од минатиот месец?"
+    language: mk
+    effective_date: 2026-01-10
+    body: |
+      Месечната претплата е иста секој месец, па разликата најчесто доаѓа од роаминг.
+
+      1. Отворете ја сметката и погледнете ги ставките.
+      2. Ако има ставка за роаминг, во тој месец сте го користеле телефонот во странство или сте биле поврзани на странска мрежа во близина на границата.
+      3. Проверете дали сте ја смениле тарифата.
+
+      Потрошениот интернет не ја зголемува сметката: по тарифата се намалува само брзината. Ако не ја препознавате ставката, јавете се пред рокот за плаќање.
+
+  - doc_id: faq-bill-contents
+    title: "Што има на сметката?"
+    language: mk
+    effective_date: 2025-12-01
+    body: |
+      Сметката е за еден календарски месец и може да има две ставки:
+
+      - **Месечна претплата:** цената на Вашата тарифа.
+      - **Роаминг:** користење во странство, ако не е вклучено во тарифата.
+
+      Вкупниот износ е збир на ставките. На сметката се наведени и рокот за плаќање и статусот.
+
+      Ако немате ставка за роаминг, вкупниот износ е еднаков на месечната претплата.
+
+  - doc_id: faq-bill-currency-vat
+    title: "Дали цените се со ДДВ?"
+    language: mk
+    effective_date: 2025-12-01
+    body: |
+      Да. Сите цени на TelekomMK се во денари и со вклучен ДДВ, и во ценовникот и на сметката. Износите се цели денари.
+
+      Ова важи и за деловните корисници. За посебна фактура со податоци за компанијата обратете се во продавница.
+
+  - doc_id: faq-data-used-up
+    title: "Што се случува кога ќе го потрошам интернетот?"
+    language: mk
+    effective_date: 2025-12-01
+    body: |
+      Интернетот не се исклучува. Кога ќе го потрошите количеството од Вашата тарифа, брзината се намалува до крајот на месецот.
+
+      Нема дополнителна наплата. На почетокот на следниот месец брзината повторно е нормална.
+
+      Ако ова Ви се случува често, разгледајте тарифа со повеќе интернет. На пример, Smart има {plans[Smart].data_gb} GB, а Plus има {plans[Plus].data_gb} GB.
+
+  - doc_id: faq-bill-due-date-en
+    title: "When is my bill due?"
+    language: en
+    effective_date: 2025-12-01
+    body: |
+      Each bill covers one calendar month and is due on the {due_day}th of the following month. For example, the bill for November is due on {due_day} December.
+
+      If it is not paid by then, its status changes to "overdue". You can see the status of every bill in the My TelekomMK app.
+
+  - doc_id: faq-bill-due-date-sq
+    title: "Deri kur duhet ta paguaj faturën?"
+    language: sq
+    effective_date: 2025-12-01
+    body: |
+      Çdo faturë është për një muaj kalendarik dhe duhet të paguhet deri më {due_day} të muajit pasardhës. Për shembull, fatura e nëntorit paguhet më së voni deri më {due_day} dhjetor.
+
+      Nëse nuk paguhet deri në atë datë, fatura merr statusin "e vonuar". Statusin e faturave Tuaja mund ta shihni në aplikacionin My TelekomMK.
+
+  # --- payments ---
+  - doc_id: faq-payment-methods
+    title: "Како може да ја платам сметката?"
+    language: mk
+    effective_date: 2026-01-10
+    format: html
+    body: |
+      Сметката може да ја платите на еден од овие начини:
+
+      - со картичка во апликацијата Мој TelekomMK
+      - со картичка или во готово во продавница на TelekomMK
+      - преку електронско банкарство или во банка, со бројот на сметката
+      - со траен налог во Вашата банка
+
+      Никогаш не го испраќајте бројот на картичката преку чет, SMS или е-пошта. TelekomMK нема да Ви го побара на тој начин.
+
+  - doc_id: faq-bill-status
+    title: "Што значи статусот на сметката?"
+    language: mk
+    effective_date: 2025-12-01
+    body: |
+      Секоја сметка има еден од три статуси:
+
+      | Статус | Значење |
+      |---|---|
+      | Платена | Уплатата е примена. |
+      | Неплатена | Сметката е издадена, а рокот сè уште не е поминат. |
+      | Задоцнета | Рокот е поминат, а сметката не е платена. |
+
+      Ако сметката е неплатена, не треба да се грижите: имате време до {due_day}-ти во следниот месец.
+
+  - doc_id: faq-overdue-bill
+    title: "Имам задоцнета сметка. Што да правам?"
+    language: mk
+    effective_date: 2026-01-10
+    body: |
+      1. Проверете во апликацијата Мој TelekomMK кои сметки се задоцнети. Може да има повеќе од една.
+      2. Платете ја прво најстарата.
+      3. Почекајте статусот да се смени во „платена“.
+
+      Ако не можете да го платите целиот износ одеднаш, обратете се во продавница или побарајте агент. Подобро е да се јавите порано отколку да чекате опомена.
+
+  - doc_id: faq-payment-not-visible
+    title: "Платив, а сметката сè уште е неплатена"
+    language: mk
+    effective_date: 2026-01-10
+    body: |
+      Уплатата преку банка не се гледа веднаш, особено пред викенд или празник. Плаќањето со картичка во апликацијата обично се гледа веднаш.
+
+      Проверете дали:
+
+      - сте го внеле точниот број на сметката
+      - износот е ист како на сметката
+      - банката ја извршила уплатата
+
+      Ако сè е точно, а статусот не се менува, донесете ја потврдата за уплата во продавница или побарајте агент.
+
+  - doc_id: faq-card-safety-en
+    title: "Is it safe to share my card number?"
+    language: en
+    effective_date: 2026-01-10
+    body: |
+      Never send your card number, PIN or passwords by chat, SMS or email. TelekomMK will not ask for them there.
+
+      Enter card details only on the payment page of the My TelekomMK app, or pay at the terminal in a store.
+
+      If you have already shared your card number with someone, call your bank and ask them to block the card.
+
+  - doc_id: faq-payment-methods-en
+    title: "How can I pay my bill?"
+    language: en
+    effective_date: 2026-01-10
+    body: |
+      You can pay a TelekomMK bill in four ways:
+
+      - by card in the My TelekomMK app
+      - by card or cash in a TelekomMK store
+      - by online banking or at a bank, using the bill number
+      - by standing order at your bank
+
+      A card payment in the app usually shows up at once. A bank transfer takes longer, so send it a few days before the due date.
+
+  # --- eSIM ---
+  - doc_id: faq-esim-what-is
+    title: "Што е eSIM?"
+    language: mk
+    effective_date: 2026-02-01
+    body: |
+      eSIM е дигитална SIM-картичка која е веќе вградена во телефонот. Наместо да вметнувате картичка, скенирате QR-код.
+
+      Бројот, тарифата и сметката остануваат исти. Се менува само начинот на кој телефонот се поврзува на мрежата.
+
+      eSIM може да користите само ако Вашиот телефон го поддржува. Проверете во поставките за мобилна мрежа: ако има опција „Додај eSIM“, телефонот е соодветен.
+
+  - doc_id: faq-esim-activation
+    title: "Како да активирам eSIM?"
+    language: mk
+    effective_date: 2026-02-01
+    format: html
+    body: |
+      Пред да почнете, поврзете го телефонот на Wi-Fi.
+
+      1. Побарајте eSIM во апликацијата Мој TelekomMK или во продавница. Ќе добиете QR-код.
+      2. На телефонот отворете ги поставките за мобилна мрежа и изберете „Додај eSIM“.
+      3. Скенирајте го QR-кодот и потврдете.
+      4. Почекајте да се појави мрежата TelekomMK, па рестартирајте го телефонот.
+
+      Старата SIM-картичка престанува да работи кога eSIM ќе се активира. QR-кодот може да се искористи само еднаш, затоа не го бришете профилот од телефонот.
+
+  - doc_id: faq-esim-new-phone
+    title: "Купив нов телефон. Како да го префрлам eSIM?"
+    language: mk
+    effective_date: 2026-02-01
+    body: |
+      Профилот eSIM не се пренесува со скенирање на стариот QR-код. Потребен Ви е нов.
+
+      1. Чувајте го стариот телефон вклучен додека не заврши префрлањето.
+      2. Во апликацијата Мој TelekomMK изберете „Замена на eSIM“.
+      3. Скенирајте го новиот QR-код со новиот телефон.
+      4. Кога новиот телефон ќе се поврзе на мрежата, избришете го профилот од стариот.
+
+      Ако стариот телефон е изгубен или расипан, нов QR-код ќе добиете во продавница, со документ за лична идентификација.
+
+  - doc_id: faq-esim-or-sim
+    title: "eSIM или обична SIM-картичка?"
+    language: mk
+    effective_date: 2026-02-01
+    body: |
+      | Прашање | eSIM | SIM-картичка |
+      |---|---|---|
+      | Активирање | Со QR-код | Со вметнување во телефонот |
+      | Нов телефон | Потребен е нов QR-код | Картичката се преместува |
+      | Може да се изгуби | Не | Да |
+      | Работи на секој телефон | Не | Да |
+
+      Цената на тарифата е иста и за двете. Ако често менувате телефон, SIM-картичката е попрактична. Ако многу патувате, eSIM Ви остава слободно место за втора картичка.
+
+  - doc_id: faq-esim-activation-en
+    title: "How do I activate an eSIM?"
+    language: en
+    effective_date: 2026-02-01
+    body: |
+      Connect your phone to Wi-Fi before you start.
+
+      1. Ask for an eSIM in the My TelekomMK app or in a store. You will get a QR code.
+      2. On the phone, open the mobile network settings and choose "Add eSIM".
+      3. Scan the QR code and confirm.
+      4. Wait for the TelekomMK network to appear, then restart the phone.
+
+      Your old SIM card stops working when the eSIM becomes active. The QR code works only once, so do not delete the profile from your phone.
+
+  - doc_id: faq-esim-setup-en
+    title: "Setting up your eSIM step by step"
+    language: en
+    effective_date: 2026-05-01
+    near_duplicate_of: faq-esim-activation-en
+    body: |
+      Connect your phone to Wi-Fi before you begin.
+
+      1. Request an eSIM in the My TelekomMK app or in a store. You will receive a QR code.
+      2. On the phone, open the mobile network settings and tap "Add eSIM".
+      3. Scan the QR code and confirm.
+      4. Wait for the TelekomMK network to appear, then restart the phone.
+
+      Your old SIM card stops working once the eSIM is active. The QR code works only once, so do not delete the profile from your phone.
+
+  - doc_id: faq-esim-travel-en
+    title: "Can I use my eSIM abroad?"
+    language: en
+    effective_date: 2026-03-01
+    body: |
+      Yes. A TelekomMK eSIM works abroad exactly like a SIM card, with the same roaming prices and the same zones.
+
+      Turn roaming on before you leave. If your plan does not include roaming, you pay the price of the zone.
+
+      You can also keep your TelekomMK eSIM for calls and put a local SIM card in the phone for data.
+
+  # --- SIM replacement ---
+  - doc_id: faq-sim-lost
+    title: "Ја изгубив SIM-картичката. Што да правам?"
+    language: mk
+    effective_date: 2026-01-20
+    body: |
+      1. Веднаш блокирајте ја картичката во апликацијата Мој TelekomMK или побарајте агент. Така никој друг не може да ја користи.
+      2. Земете документ за лична идентификација и појдете во најблиската продавница.
+      3. Ќе добиете нова картичка со истиот број.
+
+      Тарифата и договорот не се менуваат. Ако е украден и телефонот, пријавете го во полиција.
+
+      За евентуален надоместок за замената прашајте во продавницата.
+
+  - doc_id: faq-sim-damaged
+    title: "Телефонот не ја препознава SIM-картичката"
+    language: mk
+    effective_date: 2026-01-20
+    body: |
+      1. Исклучете го телефонот, извадете ја картичката и избришете ја со сува крпа.
+      2. Вратете ја и вклучете го телефонот.
+      3. Пробајте ја картичката во друг телефон.
+
+      Ако не работи ни во друг телефон, картичката е оштетена и треба да се замени. Ако работи, проблемот е во Вашиот телефон.
+
+      Нова картичка со истиот број добивате во секоја продавница на TelekomMK.
+
+  - doc_id: faq-sim-replacement-documents
+    title: "Што ми треба за замена на SIM-картичка?"
+    language: mk
+    effective_date: 2026-01-20
+    body: |
+      Потребен е важечки документ за лична идентификација: лична карта или пасош. Картичката ја менува само лицето на чие име е бројот.
+
+      Ако бројот е на име на компанија, доаѓа овластеното лице на компанијата.
+
+      Старата картичка не мора да ја носите. Таа престанува да работи кога ќе се активира новата.
+
+  - doc_id: faq-sim-pin-puk
+    title: "Картичката бара PUK-код"
+    language: mk
+    effective_date: 2026-01-20
+    body: |
+      PUK-кодот се бара кога PIN-кодот е погрешно внесен повеќе пати. Кодот е отпечатен на пластичната картичка од која сте ја извадиле SIM-картичката.
+
+      Ако ја немате, PUK-кодот ќе го најдете во апликацијата Мој TelekomMK или во продавница.
+
+      Не погодувајте го кодот: по премногу погрешни обиди картичката се блокира трајно и мора да се замени. PIN и PUK не ги кажувајте никому.
+
+  - doc_id: faq-sim-lost-en
+    title: "I lost my SIM card"
+    language: en
+    effective_date: 2026-01-20
+    body: |
+      Block the card first, so that nobody else can use it. You can do it in the My TelekomMK app or ask an agent.
+
+      Then take your ID card or passport to any TelekomMK store. You get a new card with the same number. Your plan and contract stay the same.
+
+      Ask in the store whether a replacement fee applies.
+
+  # --- contract and cancellation ---
+  - doc_id: faq-change-plan
+    title: "Како да ја сменам тарифата?"
+    language: mk
+    effective_date: 2026-01-10
+    body: |
+      Тарифата може да ја смените во апликацијата Мој TelekomMK или во продавница.
+
+      1. Изберете нова тарифа и проверете ги цената, интернетот и минутите.
+      2. Потврдете ја промената. Без Ваша потврда ништо не се менува.
+      3. Новата тарифа важи од следниот месец.
+
+      На еден број може да има само една активна тарифа. Деловните корисници со договор по мерка ја менуваат тарифата преку својата компанија.
+
+  - doc_id: faq-cancel-contract
+    title: "Како да го откажам договорот?"
+    language: mk
+    effective_date: 2026-01-10
+    format: html
+    body: |
+      Договорот се откажува писмено, во продавница или преку апликацијата Мој TelekomMK. Отказниот рок е {notice_days} дена.
+
+      1. Поднесете барање за откажување. Во продавница понесете документ за лична идентификација.
+      2. Во отказниот рок услугата работи и се наплаќа како и досега.
+      3. Платете ги сите отворени сметки, вклучувајќи ја и последната.
+
+      Ако сакате да го задржите бројот кај друг оператор, не го откажувајте договорот сами. Побарајте пренос на бројот кај новиот оператор.
+
+  - doc_id: faq-early-termination
+    title: "Дали плаќам ако го раскинам договорот предвреме?"
+    language: mk
+    effective_date: 2026-01-10
+    body: |
+      Ако договорот е на определено време, може да има надоместок за предвремено раскинување. Износот зависи од Вашиот договор, затоа тука не наведуваме бројка.
+
+      Проверете го делот за раскинување во договорот или побарајте агент да го пресмета износот пред да поднесете барање.
+
+      Ако само Ви треба поевтина тарифа, не мора да го раскинете договорот: тарифата може да ја смените.
+
+  - doc_id: faq-contract-transfer
+    title: "Може ли да го префрлам бројот на друго лице?"
+    language: mk
+    effective_date: 2026-01-10
+    body: |
+      Да. Двете лица треба да дојдат заедно во продавница, со документи за лична идентификација.
+
+      Пред префрлањето сите сметки за бројот мора да бидат платени. Новиот сопственик потпишува свој договор и избира тарифа.
+
+      Историјата на сметки останува кај претходниот сопственик и не се споделува со новиот.
+
+  - doc_id: faq-contract-copy
+    title: "Каде да најдам копија од мојот договор?"
+    language: mk
+    effective_date: 2026-01-10
+    body: |
+      Копија од договорот има во апликацијата Мој TelekomMK, во делот „Документи“. Може да ја преземете како PDF.
+
+      Печатена копија добивате во продавница, со документ за лична идентификација. Договорот го издаваме само на лицето на чие име е.
+
+  - doc_id: faq-cancel-contract-en
+    title: "How do I cancel my contract?"
+    language: en
+    effective_date: 2026-01-10
+    body: |
+      Cancel in writing, in a TelekomMK store or in the My TelekomMK app. The notice period is {notice_days} days.
+
+      During the notice period the service keeps working and is billed as usual. Pay all open bills, including the last one.
+
+      If you want to keep your number with another operator, do not cancel yourself. Ask the new operator to transfer the number.

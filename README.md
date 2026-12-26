@@ -191,6 +191,7 @@ make test                         # unit tests
 | `make up-aws` | Also starts AWS Emulator for local AWS APIs |
 | `make down` | Stops everything; data in volumes is kept |
 | `make seed` | Recreates the synthetic billing data (1,000 customers, 12 months) |
+| `make docs` | Regenerates the knowledge base in `data/docs`; plan prices come from the billing data |
 | `make chat` | Terminal chat with the configured model: answers stream in as they are generated, followed by time to first token, total time, tokens and estimated cost. With `CUSTOMER_ID=42` it simulates that logged-in customer, and the model can look up their bill |
 | `make prompt-check` | Asks a 10-question smoke set with the chosen prompt version and saves the answers for review |
 | `make router-eval` | Measures the intent router on 40 labeled messages: accuracy, confusion table and failures |
@@ -209,6 +210,8 @@ services/
   mcp-network/       MCP server: check_outage, create_ticket
 ingestion/           Document pipeline: parse, chunk, embed, index
 data/seed/           Synthetic billing data: schema and deterministic generator
+data/docgen/         Knowledge base generator: templates and renderers
+data/docs/           Generated knowledge base: 80 documents in Macedonian, English and Albanian
 evals/               Golden datasets and evaluation harness
 ml/                  Router classifier, fine-tuning, experiments
 infra/terraform/     AWS infrastructure

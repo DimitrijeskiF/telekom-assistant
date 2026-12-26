@@ -1,0 +1,146 @@
+# Stores and working hours. The eight cities all have customers in the seeded data; hours come from
+# facts.yaml. No street addresses or phone numbers: they could match a real place.
+
+docs:
+  - doc_id: stores-overview
+    title: "Продавници и работно време"
+    language: mk
+    effective_date: 2026-05-01
+    format: pdf
+    body: |
+      Работно време на сите продавници на TelekomMK. На државни празници продавниците не работат.
+
+      ## Работно време по град
+
+      | Град | Продавница | Понеделник – петок | Сабота | Недела |
+      |---|---|---|---|---|
+      | Скопје | Центар | {hours[street].weekdays} | {hours[street].saturday} | затворено |
+      | Скопје | Трговски центар | {hours[mall].weekdays} | {hours[mall].saturday} | {hours[mall].sunday} |
+      | Битола | Центар | {hours[street].weekdays} | {hours[street].saturday} | затворено |
+      | Куманово | Центар | {hours[street].weekdays} | {hours[street].saturday} | затворено |
+      | Прилеп | Центар | {hours[small].weekdays} | {hours[small].saturday} | затворено |
+      | Тетово | Центар | {hours[street].weekdays} | {hours[street].saturday} | затворено |
+      | Охрид | Центар | {hours[street].weekdays} | {hours[street].saturday} | затворено |
+      | Штип | Центар | {hours[small].weekdays} | {hours[small].saturday} | затворено |
+      | Струмица | Центар | {hours[small].weekdays} | {hours[small].saturday} | затворено |
+
+      ## Што може да завршите во продавница
+
+      - плаќање сметка со картичка или во готово
+      - замена на SIM-картичка и издавање eSIM
+      - нов договор, промена на тарифа и откажување
+
+      Понесете документ за лична идентификација.
+
+  - doc_id: store-skopje
+    title: "Продавници на TelekomMK во Скопје"
+    language: mk
+    effective_date: 2026-05-01
+    format: html
+    body: |
+      Во Скопје има две продавници.
+
+      ## Скопје – Центар
+
+      - Понеделник – петок: {hours[street].weekdays}
+      - Сабота: {hours[street].saturday}
+      - Недела: затворено
+
+      ## Скопје – Трговски центар
+
+      - Понеделник – петок: {hours[mall].weekdays}
+      - Сабота: {hours[mall].saturday}
+      - Недела: {hours[mall].sunday}
+
+      Ова е единствената продавница што работи во недела. Деловните корисници се примаат во продавницата во Центар.
+
+  - doc_id: store-bitola
+    title: "Продавница на TelekomMK во Битола"
+    language: mk
+    effective_date: 2026-05-01
+    body: |
+      Продавницата е во центарот на Битола.
+
+      - Понеделник – петок: {hours[street].weekdays}
+      - Сабота: {hours[street].saturday}
+      - Недела: затворено
+
+      Тука може да платите сметка, да замените SIM-картичка, да добиете eSIM и да склучите договор. На државни празници не работиме.
+
+  - doc_id: store-kumanovo
+    title: "Продавница на TelekomMK во Куманово"
+    language: mk
+    effective_date: 2026-05-01
+    body: |
+      Продавницата е во центарот на Куманово.
+
+      - Понеделник – петок: {hours[street].weekdays}
+      - Сабота: {hours[street].saturday}
+      - Недела: затворено
+
+      Услугата е достапна на македонски и на албански јазик. На државни празници не работиме.
+
+  - doc_id: store-prilep
+    title: "Продавница на TelekomMK во Прилеп"
+    language: mk
+    effective_date: 2026-05-01
+    body: |
+      Продавницата е во центарот на Прилеп и има скратено работно време.
+
+      - Понеделник – петок: {hours[small].weekdays}
+      - Сабота: {hours[small].saturday}
+      - Недела: затворено
+
+      Тука може да платите сметка и да замените SIM-картичка. За деловни договори обратете се во продавницата во Битола.
+
+  - doc_id: store-shtip
+    title: "Продавница на TelekomMK во Штип"
+    language: mk
+    effective_date: 2026-05-01
+    body: |
+      Продавницата е во центарот на Штип и има скратено работно време.
+
+      - Понеделник – петок: {hours[small].weekdays}
+      - Сабота: {hours[small].saturday}
+      - Недела: затворено
+
+      Тука може да платите сметка, да замените SIM-картичка и да ја смените тарифата.
+
+  - doc_id: store-strumica
+    title: "Продавница на TelekomMK во Струмица"
+    language: mk
+    effective_date: 2026-05-01
+    body: |
+      Продавницата е во центарот на Струмица и има скратено работно време.
+
+      - Понеделник – петок: {hours[small].weekdays}
+      - Сабота: {hours[small].saturday}
+      - Недела: затворено
+
+      Ако често патувате во Грција или Бугарија, тука може да го вклучите роамингот и да прашате за тарифите во кои е вклучен.
+
+  - doc_id: store-ohrid-en
+    title: "TelekomMK store in Ohrid"
+    language: en
+    effective_date: 2026-05-01
+    body: |
+      The store is in the centre of Ohrid.
+
+      - Monday to Friday: {hours[street].weekdays}
+      - Saturday: {hours[street].saturday}
+      - Sunday: closed
+
+      You can pay a bill, replace a SIM card, get an eSIM and sign a contract. The staff speak English. The store is closed on public holidays.
+
+  - doc_id: store-tetovo-sq
+    title: "Dyqani i TelekomMK në Tetovë"
+    language: sq
+    effective_date: 2026-05-01
+    body: |
+      Dyqani ndodhet në qendër të Tetovës.
+
+      - E hënë – e premte: {hours[street].weekdays}
+      - E shtunë: {hours[street].saturday}
+      - E diel: mbyllur
+
+      Këtu mund të paguani faturën, të ndërroni kartën SIM, të merrni eSIM dhe të nënshkruani kontratë. Shërbimi ofrohet në shqip dhe në maqedonisht. Gjatë festave shtetërore dyqani është i mbyllur.

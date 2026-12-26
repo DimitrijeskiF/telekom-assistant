@@ -1,0 +1,227 @@
+# Step-by-step guides: home internet, mobile signal, TV and router.
+#
+# Planted here: ts-router-reboot-guide is a near-duplicate of ts-router-restart.
+
+docs:
+  # --- home internet ---
+  - doc_id: ts-internet-no-connection
+    title: "Нема интернет дома"
+    language: mk
+    effective_date: 2026-02-10
+    body: |
+      ## Прво проверете
+
+      1. Дали ламбичката за напојување на рутерот свети? Ако не, проверете го кабелот и штекерот.
+      2. Дали ламбичката „Internet“ свети црвено или не свети? Тогаш нема врска до Вашиот дом.
+      3. Дали проблемот е на сите уреди? Ако е само на еден, рестартирајте го тој уред.
+
+      ## Потоа
+
+      1. Рестартирајте го рутерот: исклучете го од струја, почекајте 30 секунди и вклучете го.
+      2. Проверете дали кабелот од ѕидот е цврсто вметнат во рутерот.
+      3. Почекајте неколку минути додека ламбичките не се стабилизираат.
+
+      Ако ламбичката „Internet“ и понатаму е црвена, можно е да има прекин во Вашето подрачје. Побарајте агент да провери и, ако треба, да закаже техничар.
+
+  - doc_id: ts-internet-slow
+    title: "Бавен интернет дома"
+    language: mk
+    effective_date: 2026-02-10
+    format: html
+    body: |
+      Најчеста причина за бавен интернет е слаб Wi-Fi сигнал, а не самата врска.
+
+      ## Проверете каде е проблемот
+
+      1. Поврзете компјутер со кабел директно на рутерот и измерете ја брзината.
+      2. Ако е добра преку кабел, проблемот е во Wi-Fi мрежата.
+      3. Ако е слаба и преку кабел, рестартирајте го рутерот и измерете повторно.
+
+      ## Подобрете го Wi-Fi сигналот
+
+      - Поставете го рутерот на отворено место, подалеку од микробранова печка и дебели ѕидови.
+      - За видео и игри користете ја мрежата од 5 GHz, ако сте во истата просторија.
+      - Исклучете ги уредите кои преземаат големи датотеки.
+
+      Ако брзината е слаба и преку кабел по рестартирањето, побарајте техничар.
+
+  - doc_id: ts-internet-drops-en
+    title: "Home internet keeps dropping"
+    language: en
+    effective_date: 2026-02-10
+    body: |
+      ## Find out what drops
+
+      - Only Wi-Fi drops: the router stays connected, but your devices lose the signal.
+      - Everything drops: the "Internet" light on the router goes off or turns red.
+
+      ## If only Wi-Fi drops
+
+      1. Move closer to the router and check whether the problem disappears.
+      2. Place the router in the open, away from thick walls and the microwave.
+      3. Forget the network on your device and connect again.
+
+      ## If everything drops
+
+      1. Unplug the router for 30 seconds, then plug it back in.
+      2. Check that the cable from the wall is firmly connected at both ends.
+      3. Note when the connection drops. It helps the technician find the cause.
+
+      If it still drops after a day, ask an agent to book a technician.
+
+  # --- mobile signal ---
+  - doc_id: ts-mobile-no-signal
+    title: "Телефонот нема мрежа"
+    language: mk
+    effective_date: 2026-02-10
+    body: |
+      1. Проверете дали е вклучен авионскиот режим. Вклучете го и исклучете го.
+      2. Рестартирајте го телефонот.
+      3. Излезете на отворено. Во подруми и лифтови сигналот е слаб.
+      4. Извадете ја SIM-картичката, избришете ја и вратете ја.
+      5. Во поставките за мобилна мрежа изберете ја мрежата TelekomMK рачно.
+
+      ## Ако не помогне
+
+      Прашајте некој близу Вас што користи TelekomMK. Ако и тој нема мрежа, веројатно има прекин во подрачјето. Ако има, пробајте ја Вашата картичка во друг телефон.
+
+      Пријавете го проблемот преку Wi-Fi или од друг телефон и кажете го местото каде што нема сигнал.
+
+  - doc_id: ts-mobile-data
+    title: "Има сигнал, но мобилниот интернет не работи"
+    language: mk
+    effective_date: 2026-02-10
+    body: |
+      1. Проверете дали е вклучен мобилниот интернет во поставките на телефонот.
+      2. Исклучете го Wi-Fi и отворете некоја страница.
+      3. Рестартирајте го телефонот.
+      4. Ако сте во странство, проверете дали е вклучен роамингот.
+
+      ## Интернетот работи, но е многу бавен
+
+      Можно е да сте го потрошиле интернетот од тарифата. Тогаш брзината се намалува до крајот на месецот. Потрошувачката ќе ја видите во апликацијата Мој TelekomMK.
+
+      ## Поставки за APN
+
+      Ако телефонот е нов или купен во странство, ресетирајте ги поставките за APN. Телефонот потоа сам ги презема поставките од мрежата.
+
+  - doc_id: ts-mobile-no-signal-en
+    title: "No mobile signal"
+    language: en
+    effective_date: 2026-02-10
+    body: |
+      1. Turn airplane mode on and off again.
+      2. Restart the phone.
+      3. Go outside. The signal is weak in basements and lifts.
+      4. Take out the SIM card, wipe it and put it back.
+      5. In the mobile network settings, choose the TelekomMK network by hand.
+
+      If someone near you on TelekomMK has no signal either, there is probably an outage in the area. Report it over Wi-Fi or from another phone, and say where you are.
+
+      If only your phone has the problem, try your SIM card in another phone. If it does not work there, the card needs to be replaced.
+
+  # --- TV ---
+  - doc_id: ts-tv-no-signal
+    title: "Телевизорот покажува „Нема сигнал“"
+    language: mk
+    effective_date: 2026-02-15
+    body: |
+      Пораката „Нема сигнал“ обично значи дека телевизорот не го гледа ТВ-приемникот.
+
+      1. Проверете дали ТВ-приемникот е вклучен.
+      2. Со далечинскиот управувач на телевизорот изберете го точниот влез, на пример HDMI 1 или HDMI 2.
+      3. Извадете го HDMI-кабелот и вметнете го повторно на двата краја.
+      4. Исклучете го приемникот од струја, почекајте 30 секунди и вклучете го.
+
+      Ако ја гледате сликата од менито, а каналите не работат, проблемот е во интернет-врската. Тогаш рестартирајте го рутерот.
+
+  - doc_id: ts-tv-freezing
+    title: "Сликата на ТВ се замрзнува"
+    language: mk
+    effective_date: 2026-02-15
+    body: |
+      Телевизијата користи интернет, па замрзнувањето најчесто значи слаба врска.
+
+      1. Проверете дали се замрзнува на сите канали. Ако е само на еден, проблемот е кај каналот.
+      2. Рестартирајте го ТВ-приемникот, па рутерот.
+      3. Ако приемникот е на Wi-Fi, поврзете го со кабел.
+      4. Паузирајте ги големите преземања на другите уреди.
+
+      Ако се замрзнува и со кабел, побарајте техничар.
+
+  - doc_id: ts-tv-no-signal-en
+    title: "TV shows \"No signal\""
+    language: en
+    effective_date: 2026-02-15
+    format: html
+    body: |
+      "No signal" usually means that the TV does not see the set-top box.
+
+      1. Check that the set-top box is on.
+      2. With the TV remote, choose the right input, for example HDMI 1 or HDMI 2.
+      3. Unplug the HDMI cable and plug it in again at both ends.
+      4. Unplug the set-top box for 30 seconds, then plug it back in.
+
+      If you can see the menu but no channels, the problem is the internet connection. Restart the router.
+
+  # --- router ---
+  - doc_id: ts-router-restart
+    title: "Како да го рестартирате рутерот"
+    language: mk
+    effective_date: 2026-02-10
+    body: |
+      Рестартирањето решава многу проблеми со интернетот и не ги брише Вашите поставки.
+
+      1. Исклучете го рутерот од струја.
+      2. Почекајте 30 секунди.
+      3. Вклучете го повторно.
+      4. Почекајте неколку минути додека не засвети ламбичката „Internet“.
+      5. Поврзете се на Wi-Fi и отворете некоја страница.
+
+      Името и лозинката на Wi-Fi мрежата остануваат исти. Не притискајте го копчето „Reset“: тоа ги враќа фабричките поставки.
+
+  - doc_id: ts-router-reboot-guide
+    title: "Рестартирање на рутер: упатство"
+    language: mk
+    effective_date: 2026-06-01
+    near_duplicate_of: ts-router-restart
+    body: |
+      Рестартирањето решава многу проблеми со интернетот и не ги брише Вашите поставки.
+
+      1. Исклучете го рутерот од струја.
+      2. Почекајте 30 секунди.
+      3. Вклучете го рутерот повторно.
+      4. Почекајте неколку минути додека не засвети ламбичката „Internet“.
+      5. Поврзете се на Wi-Fi и проверете дали се отвора некоја страница.
+
+      Името и лозинката на Wi-Fi мрежата не се менуваат. Не притискајте го копчето „Reset“, бидејќи тоа ги враќа фабричките поставки.
+
+  - doc_id: ts-router-factory-reset
+    title: "Фабричко ресетирање на рутерот"
+    language: mk
+    effective_date: 2026-02-10
+    body: |
+      Ова го правете само ако обичното рестартирање не помогнало или ако сте ја заборавиле лозинката за рутерот. Фабричкото ресетирање ги брише сите Ваши поставки.
+
+      1. Запишете ги името и лозинката од налепницата на рутерот.
+      2. Додека рутерот е вклучен, притиснете го копчето „Reset“ со тенок предмет и држете го 10 секунди.
+      3. Почекајте ламбичките да се изгаснат и повторно да засветат.
+      4. Поврзете се со името и лозинката од налепницата.
+      5. Поставете своја лозинка за Wi-Fi.
+
+      По ресетирањето сите уреди мора повторно да се поврзат. Ако интернетот не проработи, побарајте техничар.
+
+  - doc_id: ts-router-restart-sq
+    title: "Si ta rindizni ruterin"
+    language: sq
+    effective_date: 2026-02-10
+    body: |
+      Rindezja zgjidh shumë probleme me internetin dhe nuk i fshin cilësimet Tuaja.
+
+      1. Shkëputeni ruterin nga rryma.
+      2. Prisni 30 sekonda.
+      3. Lidheni përsëri.
+      4. Prisni disa minuta derisa të ndizet drita "Internet".
+      5. Lidhuni me Wi-Fi dhe hapni një faqe.
+
+      Emri dhe fjalëkalimi i rrjetit Wi-Fi mbeten të njëjta. Mos e shtypni butonin "Reset": ai i kthen cilësimet e fabrikës.

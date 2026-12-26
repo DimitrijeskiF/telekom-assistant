@@ -1,0 +1,244 @@
+# Roaming: zones, rates and activation. Rates come from facts.yaml.
+#
+# Plans with roaming included are described as covering every zone: in the billing data their
+# customers never have a roaming charge.
+
+docs:
+  - doc_id: roaming-zones
+    title: "Роаминг: зони и цени"
+    language: mk
+    effective_date: 2026-03-01
+    format: pdf
+    body: |
+      Цените се во денари, со вклучен ДДВ. Важат за тарифите без вклучен роаминг: Start, Smart, Plus и Business.
+
+      ## Цени по зона
+
+      | Зона | Појдовен повик | Дојдовен повик | SMS | Интернет |
+      |---|---|---|---|---|
+      | Регион | {roaming[region].call_out} ден./мин | {roaming[region].call_in} ден./мин | {roaming[region].sms} ден. | {roaming[region].data_mb} ден./MB |
+      | ЕУ | {roaming[eu].call_out} ден./мин | {roaming[eu].call_in} ден./мин | {roaming[eu].sms} ден. | {roaming[eu].data_mb} ден./MB |
+      | Остатокот од светот | {roaming[world].call_out} ден./мин | {roaming[world].call_in} ден./мин | {roaming[world].sms} ден. | {roaming[world].data_mb} ден./MB |
+
+      ## Кои земји се во која зона
+
+      | Зона | Земји |
+      |---|---|
+      | Регион | Албанија, Босна и Херцеговина, Косово, Србија, Црна Гора |
+      | ЕУ | Сите земји членки на Европската Унија |
+      | Остатокот од светот | Сите други земји, на пример Турција, Швајцарија, Обединетото Кралство и САД |
+
+      ## Напомени
+
+      - Кај тарифите Max и Business Pro роамингот е вклучен и овие цени не се применуваат.
+      - Примањето SMS во роаминг не се наплаќа.
+      - Трошоците за роаминг се на сметката за месецот во кој сте го користеле.
+
+  - doc_id: roaming-zone-region
+    title: "Роаминг во регионот"
+    language: mk
+    effective_date: 2026-03-01
+    body: |
+      Зоната Регион ги опфаќа Албанија, Босна и Херцеговина, Косово, Србија и Црна Гора.
+
+      ## Цени
+
+      - Појдовен повик: {roaming[region].call_out} ден. за минута
+      - Дојдовен повик: {roaming[region].call_in} ден. за минута
+      - Испратен SMS: {roaming[region].sms} ден.
+      - Интернет: {roaming[region].data_mb} ден. за MB
+
+      Ако Вашата тарифа има вклучен роаминг, користите од тарифата и не плаќате дополнително.
+
+      ## Совет за патници
+
+      Во близина на границата телефонот може да се поврзе на странска мрежа иако сте сè уште во Македонија. За да избегнете трошоци, изберете ја мрежата TelekomMK рачно или исклучете го роамингот.
+
+  - doc_id: roaming-zone-eu
+    title: "Роаминг во Европската Унија"
+    language: mk
+    effective_date: 2026-03-01
+    body: |
+      Зоната ЕУ ги опфаќа сите земји членки на Европската Унија: Австрија, Белгија, Бугарија, Германија, Грција, Данска, Естонија, Ирска, Италија, Кипар, Латвија, Литванија, Луксембург, Малта, Полска, Португалија, Романија, Словачка, Словенија, Унгарија, Финска, Франција, Холандија, Хрватска, Чешка, Шведска и Шпанија.
+
+      ## Цени
+
+      - Појдовен повик: {roaming[eu].call_out} ден. за минута
+      - Дојдовен повик: {roaming[eu].call_in} ден. за минута
+      - Испратен SMS: {roaming[eu].sms} ден.
+      - Интернет: {roaming[eu].data_mb} ден. за MB
+
+      Швајцарија и Обединетото Кралство не се во оваа зона. За нив важат цените за остатокот од светот.
+
+      Ако Вашата тарифа има вклучен роаминг, користите од тарифата и не плаќате дополнително.
+
+  - doc_id: roaming-zone-world
+    title: "Роаминг во остатокот од светот"
+    language: mk
+    effective_date: 2026-03-01
+    format: html
+    body: |
+      Оваа зона ги опфаќа сите земји надвор од зоните Регион и ЕУ. Тука спаѓаат Турција, Швајцарија, Обединетото Кралство, САД и Канада.
+
+      ## Цени
+
+      | Услуга | Цена |
+      |---|---|
+      | Појдовен повик | {roaming[world].call_out} ден. за минута |
+      | Дојдовен повик | {roaming[world].call_in} ден. за минута |
+      | Испратен SMS | {roaming[world].sms} ден. |
+      | Интернет | {roaming[world].data_mb} ден. за MB |
+
+      ## Внимавајте на интернетот
+
+      Во оваа зона интернетот е најскап, а апликациите трошат и кога не ги користите. Пред пат:
+
+      1. Исклучете ги автоматските ажурирања и резервните копии.
+      2. Преземете мапи и преводи додека сте на Wi-Fi.
+      3. Вклучувајте го интернетот во роаминг само кога Ви треба.
+
+      Кај тарифите Max и Business Pro роамингот е вклучен и во оваа зона.
+
+  - doc_id: roaming-activation
+    title: "Како да го активирате роамингот"
+    language: mk
+    effective_date: 2026-02-01
+    body: |
+      Роамингот треба да биде вклучен на два места: во Вашата претплата и во телефонот.
+
+      ## Во претплатата
+
+      1. Отворете ја апликацијата Мој TelekomMK.
+      2. Изберете „Услуги“, па „Роаминг“.
+      3. Вклучете ја услугата и почекајте SMS со потврда.
+
+      Ова направете го пред да заминете, додека имате мрежа. Роамингот може да го вклучите и во продавница.
+
+      ## Во телефонот
+
+      - Android: Поставки → Мрежа и интернет → SIM-картички → Роаминг.
+      - iPhone: Поставки → Мобилна мрежа → Опции → Роаминг на податоци.
+
+      ## Ако не работи
+
+      Исклучете го и вклучете го телефонот откако ќе пристигнете. Ако и понатаму нема мрежа, изберете странски оператор рачно во поставките за мобилна мрежа.
+
+      Вклучувањето на роамингот не се наплаќа. Се плаќа само користењето, ако роамингот не е дел од Вашата тарифа.
+
+  - doc_id: roaming-included-plans
+    title: "Тарифи со вклучен роаминг"
+    language: mk
+    effective_date: 2025-12-01
+    body: |
+      Роамингот е вклучен во две јавни тарифи: Max за приватни корисници и Business Pro за деловни корисници.
+
+      | Тарифа | Цена | Интернет | Роаминг |
+      |---|---|---|---|
+      | Max | {plans[Max].monthly_price} ден. | {plans[Max].data_gb} GB | {roaming_label[Max]} |
+      | Business Pro | {plans[Business Pro].monthly_price} ден. | {plans[Business Pro].data_gb} GB | {roaming_label[Business Pro]} |
+
+      ## Што значи „вклучен роаминг“
+
+      - Во странство го трошите истиот интернет и истите минути како дома.
+      - Важи во сите зони: Регион, ЕУ и остатокот од светот.
+      - На сметката нема ставка за роаминг.
+      - Кога ќе го потрошите интернетот, брзината се намалува, исто како дома.
+
+      Тарифите Start, Smart, Plus и Business немаат вклучен роаминг. За нив важат цените по зона.
+
+  - doc_id: roaming-zones-en
+    title: "Roaming zones and prices"
+    language: en
+    effective_date: 2026-03-01
+    body: |
+      Prices are in MKD and include VAT. They apply to plans without roaming: Start, Smart, Plus and Business.
+
+      | Zone | Outgoing call | Incoming call | SMS | Data |
+      |---|---|---|---|---|
+      | Region | {roaming[region].call_out} MKD/min | {roaming[region].call_in} MKD/min | {roaming[region].sms} MKD | {roaming[region].data_mb} MKD/MB |
+      | EU | {roaming[eu].call_out} MKD/min | {roaming[eu].call_in} MKD/min | {roaming[eu].sms} MKD | {roaming[eu].data_mb} MKD/MB |
+      | Rest of world | {roaming[world].call_out} MKD/min | {roaming[world].call_in} MKD/min | {roaming[world].sms} MKD | {roaming[world].data_mb} MKD/MB |
+
+      ## Countries
+
+      - **Region:** Albania, Bosnia and Herzegovina, Kosovo, Montenegro and Serbia.
+      - **EU:** all member states of the European Union.
+      - **Rest of world:** every other country, for example Turkey, Switzerland, the United Kingdom and the United States.
+
+      Roaming is included in the Max and Business Pro plans, in all zones. Receiving an SMS abroad is free.
+
+  - doc_id: roaming-activation-en
+    title: "How to turn on roaming"
+    language: en
+    effective_date: 2026-02-01
+    format: html
+    body: |
+      Roaming has to be on in two places: in your subscription and on your phone.
+
+      ## In your subscription
+
+      1. Open the My TelekomMK app.
+      2. Choose "Services", then "Roaming".
+      3. Turn the service on and wait for the confirmation SMS.
+
+      Do this before you leave, while you still have a connection. A store can also turn roaming on for you.
+
+      ## On your phone
+
+      - Android: Settings → Network and internet → SIMs → Roaming.
+      - iPhone: Settings → Mobile Data → Mobile Data Options → Data Roaming.
+
+      ## If it does not work
+
+      Restart the phone after you arrive. If there is still no network, choose a foreign operator by hand in the mobile network settings.
+
+      Turning roaming on is free. You pay only for what you use, unless your plan includes roaming.
+
+  - doc_id: roaming-charges-on-bill-en
+    title: "Roaming charges on your bill"
+    language: en
+    effective_date: 2026-04-01
+    body: |
+      If you used your phone abroad, the bill for that month has a separate line called "Roaming charges".
+
+      ## Why is the amount so high?
+
+      Mobile data is usually the reason. In the rest of world zone, data costs {roaming[world].data_mb} MKD per MB, and apps use data in the background even when you do not open them. In the EU zone the same MB costs {roaming[eu].data_mb} MKD.
+
+      ## When does it appear?
+
+      Roaming is billed on the bill for the month in which you used it, together with the monthly fee.
+
+      ## How to avoid it next time
+
+      - Turn off data roaming and use Wi-Fi.
+      - Check the zone of the country before you travel.
+      - If you travel often, look at a plan with roaming included: Max or Business Pro.
+
+      If you think a charge is wrong, contact us before the due date of the bill.
+
+  - doc_id: roaming-activation-sq
+    title: "Si ta aktivizoni roaming-un"
+    language: sq
+    effective_date: 2026-02-01
+    body: |
+      Roaming-u duhet të jetë i aktivizuar në dy vende: në abonimin Tuaj dhe në telefon.
+
+      ## Në abonim
+
+      1. Hapni aplikacionin My TelekomMK.
+      2. Zgjidhni "Shërbimet", pastaj "Roaming".
+      3. Aktivizoni shërbimin dhe prisni SMS-in e konfirmimit.
+
+      Bëjeni këtë para se të niseni, sa keni ende rrjet. Roaming-u mund të aktivizohet edhe në dyqan.
+
+      ## Në telefon
+
+      - Android: Cilësimet → Rrjeti dhe interneti → Kartat SIM → Roaming.
+      - iPhone: Cilësimet → Rrjeti celular → Opsionet → Roaming i të dhënave.
+
+      ## Nëse nuk funksionon
+
+      Fikeni dhe ndizeni telefonin pasi të arrini. Nëse ende nuk ka rrjet, zgjidhni një operator të huaj manualisht te cilësimet e rrjetit celular.
+
+      Aktivizimi i roaming-ut është falas. Paguani vetëm përdorimin, nëse roaming-u nuk përfshihet në tarifën Tuaj.
