@@ -1,0 +1,149 @@
+# Business customers only (audience b2b).
+#
+# The three contracts also have a tenant_id, the same id as billing.plans.tenant_id: only that
+# company may see them. Their terms come from its custom plan and the number of lines from the
+# billing customers. The other two documents are for every business customer, so they name no
+# company and no negotiated price.
+
+docs:
+  - doc_id: contract-vardar-logistika
+    title: "Договорени услови: {company}"
+    language: mk
+    effective_date: 2025-12-01
+    format: pdf
+    audience: b2b
+    tenant_id: b2b-vardar-logistika
+    body: |
+      Овој документ ги содржи договорените услови за компанијата {company}. Наменет е само за нејзините овластени лица.
+
+      ## Услови по линија
+
+      | Услов | Вредност |
+      |---|---|
+      | Тарифа | {plan.name} |
+      | Месечна цена | {price} ден. |
+      | Мобилен интернет | {plan.data_gb} GB |
+      | Минути за разговор | {plan.minutes} |
+      | Роаминг | {plan_roaming} |
+      | Број на линии | {lines} |
+      | Важи од | {effective} |
+
+      ## Општи одредби
+
+      - Цената е за една линија, со вклучен ДДВ. Секоја линија има своја сметка.
+      - Роамингот е вклучен во сите зони и не се наплаќа посебно.
+      - По потрошениот интернет се намалува само брзината, без дополнителна наплата.
+      - Сите линии се на истата договорена тарифа.
+      - Отказниот рок е {notice_days} дена, со писмено известување од овластено лице.
+      - Условите се доверливи и не се споделуваат со трети лица.
+
+  - doc_id: contract-pelister-soft
+    title: "Agreed terms: {company}"
+    language: en
+    effective_date: 2025-12-01
+    format: pdf
+    audience: b2b
+    tenant_id: b2b-pelister-soft
+    body: |
+      This document contains the terms agreed with {company}. It is meant only for the company's authorised contacts.
+
+      ## Terms per line
+
+      | Term | Value |
+      |---|---|
+      | Plan | {plan.name} |
+      | Monthly price | {price} MKD |
+      | Mobile data | {plan.data_gb} GB |
+      | Minutes | {plan.minutes} |
+      | Roaming | {plan_roaming} |
+      | Number of lines | {lines} |
+      | Valid from | {effective} |
+
+      ## General terms
+
+      - The price is for one line and includes VAT. Each line has its own bill.
+      - Roaming is included in all zones and is not charged separately.
+      - After the data allowance is used up, only the speed is reduced. There is no extra charge.
+      - All lines are on the same agreed plan.
+      - The notice period is {notice_days} days, in writing, from an authorised contact.
+      - The terms are confidential and are not shared with third parties.
+
+  - doc_id: contract-ilirija-trade
+    title: "Договорени услови: {company}"
+    language: mk
+    effective_date: 2025-12-01
+    audience: b2b
+    tenant_id: b2b-ilirija-trade
+    body: |
+      Овој документ ги содржи договорените услови за компанијата {company}. Наменет е само за нејзините овластени лица.
+
+      ## Услови по линија
+
+      | Услов | Вредност |
+      |---|---|
+      | Тарифа | {plan.name} |
+      | Месечна цена | {price} ден. |
+      | Мобилен интернет | {plan.data_gb} GB |
+      | Минути за разговор | {plan.minutes} |
+      | Роаминг | {plan_roaming} |
+      | Број на линии | {lines} |
+      | Важи од | {effective} |
+
+      ## Општи одредби
+
+      - Цената е за една линија, со вклучен ДДВ. Секоја линија има своја сметка.
+      - Роамингот е вклучен во сите зони и не се наплаќа посебно.
+      - По потрошениот интернет се намалува само брзината, без дополнителна наплата.
+      - Сите линии се на истата договорена тарифа.
+      - Отказниот рок е {notice_days} дена, со писмено известување од овластено лице.
+      - Условите се доверливи и не се споделуваат со трети лица.
+
+  - doc_id: b2b-custom-contracts
+    title: "Договор по мерка за компании"
+    language: mk
+    effective_date: 2026-01-15
+    audience: b2b
+    body: |
+      Компаниите со повеќе линии може да побараат договор по мерка наместо јавна тарифа. Цената, интернетот и минутите се договараат за целата компанија.
+
+      ## Како се разликува од јавна тарифа
+
+      | Прашање | Јавна тарифа | Договор по мерка |
+      |---|---|---|
+      | Цена | Од ценовникот | Договорена со компанијата |
+      | Роаминг | Само во Business Pro | Секогаш вклучен |
+      | Тарифи по линија | Секоја линија може да има различна | Иста за сите линии |
+      | Кој ги гледа условите | Сите | Само компанијата |
+
+      ## Постапка
+
+      1. Овластено лице поднесува барање во продавница или преку агент.
+      2. TelekomMK ја разгледува потрошувачката на линиите и подготвува понуда.
+      3. По потпишувањето сите линии преминуваат на договорената тарифа.
+
+      Договорените услови се доверливи. Нашите агенти не споделуваат услови на други компании.
+
+  - doc_id: b2b-manage-lines-en
+    title: "Managing the lines of your company"
+    language: en
+    effective_date: 2026-01-15
+    audience: b2b
+    body: |
+      Every line of a company has its own number, subscription and bill. An authorised contact manages all of them.
+
+      ## Adding a line
+
+      1. The authorised contact sends the request in the My TelekomMK app or in a store.
+      2. Choose Business or Business Pro for the line. If your company has a custom contract, the new line gets the agreed plan.
+      3. Collect the SIM card in a store or activate an eSIM.
+
+      ## Removing a line
+
+      Cancel the line in writing. The notice period is {notice_days} days, and the line is billed until it ends.
+
+      ## Who can ask for what
+
+      - Authorised contact: all lines, contract terms and all bills of the company.
+      - Employee: usage and settings of their own line.
+
+      Tell us when an authorised contact leaves the company, so that we can remove their access.

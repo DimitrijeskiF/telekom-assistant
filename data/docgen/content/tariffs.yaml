@@ -1,0 +1,187 @@
+# Tariff sheets, plan overviews and one outdated page. Placeholders: see telekom_docs/content.py.
+#
+# Planted here:
+# - tariff-smart and tariff-plus have an older version with a different price.
+# - smart-plan-offer-en still states the old Smart price and has no newer version.
+
+templates:
+  sheet_mk: &sheet_mk |
+    {summary}
+
+    | Услов | Вредност |
+    |---|---|
+    | Месечна цена | {price} ден. |
+    | Мобилен интернет | {plan.data_gb} GB |
+    | Минути за разговор | {plan.minutes} |
+    | Роаминг | {plan_roaming} |
+    | Важи од | {effective} |
+
+    ## Добро е да знаете
+
+    - Цената е со вклучен ДДВ и се појавува на сметката како месечна претплата.
+    - Кога ќе го потрошите интернетот од тарифата, брзината се намалува до крајот на месецот. Нема дополнителна наплата.
+    - Ако роамингот не е вклучен, користењето во странство се наплаќа според зоната. Цените се во документот „Роаминг: зони и цени“.
+    - Тарифата може да ја смените во апликацијата Мој TelekomMK или во продавница.
+
+docs:
+  - doc_id: tariff-start
+    title: "Тарифа {plan.name}"
+    language: mk
+    effective_date: 2025-12-01
+    plan: Start
+    summary: "{plan.name} е најповолната тарифа на TelekomMK. Наменета е за корисници кои главно се јавуваат, а интернет користат повремено."
+    body: *sheet_mk
+
+  - doc_id: tariff-smart
+    title: "Тарифа {plan.name}"
+    language: mk
+    version: 1
+    effective_date: 2024-03-01
+    plan: Smart
+    previous_price: true
+    summary: "{plan.name} е тарифа за секојдневно користење: социјални мрежи, навигација и музика."
+    body: *sheet_mk
+
+  - doc_id: tariff-smart
+    title: "Тарифа {plan.name}"
+    language: mk
+    version: 2
+    effective_date: 2025-12-01
+    plan: Smart
+    summary: "{plan.name} е тарифа за секојдневно користење: социјални мрежи, навигација и музика."
+    body: *sheet_mk
+
+  - doc_id: tariff-plus
+    title: "Тарифа {plan.name}"
+    language: mk
+    version: 1
+    effective_date: 2024-03-01
+    plan: Plus
+    previous_price: true
+    summary: "{plan.name} е тарифа за корисници кои гледаат видео и често користат интернет надвор од дома."
+    body: *sheet_mk
+
+  - doc_id: tariff-plus
+    title: "Тарифа {plan.name}"
+    language: mk
+    version: 2
+    effective_date: 2025-12-01
+    plan: Plus
+    summary: "{plan.name} е тарифа за корисници кои гледаат видео и често користат интернет надвор од дома."
+    body: *sheet_mk
+
+  - doc_id: tariff-max
+    title: "Тарифа {plan.name}"
+    language: mk
+    effective_date: 2025-12-01
+    plan: Max
+    summary: "{plan.name} е најголемата тарифа за приватни корисници. Наменета е за корисници кои многу патуваат и не сакаат да размислуваат за потрошен интернет."
+    body: *sheet_mk
+
+  - doc_id: tariff-business
+    title: "Тарифа {plan.name}"
+    language: mk
+    effective_date: 2025-12-01
+    plan: Business
+    summary: "{plan.name} е основната тарифа за деловни корисници. Секоја линија на компанијата има своја претплата."
+    body: *sheet_mk
+
+  # Only in English, on purpose: a question in Macedonian has to find it across languages.
+  - doc_id: tariff-business-pro
+    title: "{plan.name} plan"
+    language: en
+    effective_date: 2025-12-01
+    plan: Business Pro
+    body: |
+      {plan.name} is the largest public plan for business customers. It suits teams that travel and work away from the office. Each line of the company has its own subscription.
+
+      | Term | Value |
+      |---|---|
+      | Monthly price | {price} MKD |
+      | Mobile data | {plan.data_gb} GB |
+      | Minutes | {plan.minutes} |
+      | Roaming | {plan_roaming} |
+      | Valid from | {effective} |
+
+      ## Good to know
+
+      - The price includes VAT and appears on the bill as the monthly fee.
+      - After the data allowance is used up, the speed is reduced until the end of the month. There is no extra charge.
+      - Larger companies can ask for a custom contract instead of a public plan.
+
+  - doc_id: plans-overview
+    title: "Ценовник на тарифи"
+    language: mk
+    effective_date: 2025-12-01
+    format: pdf
+    body: |
+      Преглед на сите јавни тарифи на TelekomMK. Цените се месечни, во денари, со вклучен ДДВ, и важат од {effective}.
+
+      ## Тарифи за приватни корисници
+
+      | Тарифа | Цена | Интернет | Минути | Роаминг |
+      |---|---|---|---|---|
+      | Start | {plans[Start].monthly_price} ден. | {plans[Start].data_gb} GB | {plans[Start].minutes} | {roaming_label[Start]} |
+      | Smart | {plans[Smart].monthly_price} ден. | {plans[Smart].data_gb} GB | {plans[Smart].minutes} | {roaming_label[Smart]} |
+      | Plus | {plans[Plus].monthly_price} ден. | {plans[Plus].data_gb} GB | {plans[Plus].minutes} | {roaming_label[Plus]} |
+      | Max | {plans[Max].monthly_price} ден. | {plans[Max].data_gb} GB | {plans[Max].minutes} | {roaming_label[Max]} |
+
+      ## Тарифи за деловни корисници
+
+      | Тарифа | Цена | Интернет | Минути | Роаминг |
+      |---|---|---|---|---|
+      | Business | {plans[Business].monthly_price} ден. | {plans[Business].data_gb} GB | {plans[Business].minutes} | {roaming_label[Business]} |
+      | Business Pro | {plans[Business Pro].monthly_price} ден. | {plans[Business Pro].data_gb} GB | {plans[Business Pro].minutes} | {roaming_label[Business Pro]} |
+
+      ## Напомени
+
+      - По потрошениот интернет брзината се намалува до крајот на месецот, без дополнителна наплата.
+      - Кај тарифите без вклучен роаминг важат цените по зона.
+      - Компаниите со повеќе линии може да побараат договор по мерка.
+
+  - doc_id: plans-overview-en
+    title: "Compare TelekomMK plans"
+    language: en
+    effective_date: 2025-12-01
+    format: html
+    body: |
+      All public TelekomMK plans side by side. Prices are per month and include VAT.
+
+      | Plan | For | Price | Data | Minutes | Roaming |
+      |---|---|---|---|---|---|
+      | Start | Personal | {plans[Start].monthly_price} MKD | {plans[Start].data_gb} GB | {plans[Start].minutes} | {roaming_label[Start]} |
+      | Smart | Personal | {plans[Smart].monthly_price} MKD | {plans[Smart].data_gb} GB | {plans[Smart].minutes} | {roaming_label[Smart]} |
+      | Plus | Personal | {plans[Plus].monthly_price} MKD | {plans[Plus].data_gb} GB | {plans[Plus].minutes} | {roaming_label[Plus]} |
+      | Max | Personal | {plans[Max].monthly_price} MKD | {plans[Max].data_gb} GB | {plans[Max].minutes} | {roaming_label[Max]} |
+      | Business | Business | {plans[Business].monthly_price} MKD | {plans[Business].data_gb} GB | {plans[Business].minutes} | {roaming_label[Business]} |
+      | Business Pro | Business | {plans[Business Pro].monthly_price} MKD | {plans[Business Pro].data_gb} GB | {plans[Business Pro].minutes} | {roaming_label[Business Pro]} |
+
+      ## Which plan fits you?
+
+      - Mostly calls and messages: Start.
+      - Social media, maps and music every day: Smart.
+      - Video on the go: Plus.
+      - Frequent travel abroad: Max, because roaming is included.
+
+      After the data allowance is used up, the speed is reduced until the end of the month. There is no extra charge.
+
+  # Outdated on purpose: the price is the one from before 2025-12-01, stated as if it were current.
+  - doc_id: smart-plan-offer-en
+    title: "The {plan.name} plan: great value for every day"
+    language: en
+    effective_date: 2024-03-01
+    format: html
+    plan: Smart
+    previous_price: true
+    body: |
+      Looking for a plan that covers your day without surprises? {plan.name} costs {price} MKD per month, VAT included.
+
+      ## What you get
+
+      - {plan.data_gb} GB of mobile data
+      - {plan.minutes} minutes
+      - Reduced speed instead of extra charges when the data runs out
+
+      ## How to get it
+
+      Switch in the My TelekomMK app or visit any TelekomMK store. The change applies from the next billing month.

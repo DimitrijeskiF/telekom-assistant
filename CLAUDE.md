@@ -19,6 +19,8 @@ user reviews every diff.
 | `ingestion/` | Document pipeline: load → chunk → embed → store in Postgres/pgvector |
 | `data/` | Fictional TelekomMK source documents and fixtures |
 | `data/seed/` | Synthetic billing system: `schema.sql` (schema `billing`) and the `telekom-seed` generator (uv member) |
+| `data/docgen/` | Knowledge base generator `telekom-docs` (uv member): templates in `content/*.yaml`; prices come from `telekom-seed`, every other number from `content/facts.yaml` |
+| `data/docs/` | Generated knowledge base: 80 documents (md, html, pdf) and `manifest.yaml`. Never edit by hand: change `data/docgen/content` and run `make docs` |
 | `evals/` | RAG and agent evaluation datasets and harness (not part of `make test`) |
 | `evals/prompt_smoke/` | `questions.yaml` smoke set for `make prompt-check`; answers per prompt version in `results/<version>.md` |
 | `evals/router/` | `labeled.yaml` (40 messages with expected intent and language) for `make router-eval`; reports per router prompt version in `results/<version>.md` |
@@ -68,6 +70,7 @@ user reviews every diff.
 | `make test` | Unit tests: `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`, `data`), skipping tests marked `integration` |
 | `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema) and Ollama running with `LLM_MODEL` pulled |
 | `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
+| `make docs` | Regenerate `data/docs/` and its manifest (deterministic, needs no database). Run it after changing a template or a plan; a unit test fails if the committed files are stale |
 | `make chat` | Chat REPL against `LLM_MODEL` (sends as much history as fits `LLM_CONTEXT_WINDOW`; streams the answer, then prints time to first token, total time, tokens and estimated hosted cost); `/exit` quits; needs Ollama. `make chat CUSTOMER_ID=42` simulates that logged-in customer and gives the model the `get_bill` tool (prints each tool call); needs `make up` and `make seed` |
 | `make prompt-check` | Asks the 10 questions in `evals/prompt_smoke/questions.yaml` with the support prompt `PROMPT_VERSION` (override: `make prompt-check PROMPT_VERSION=v2`) and writes answers, tokens and latency to `evals/prompt_smoke/results/<version>.md`; needs Ollama |
 | `make router-eval` | Routes the 40 messages in `evals/router/labeled.yaml` with the router prompt `ROUTER_PROMPT_VERSION` (override: `make router-eval ROUTER_PROMPT_VERSION=v2`); prints intent and language accuracy, a confusion table and the failures, and writes them to `evals/router/results/<version>.md`; needs Ollama |
