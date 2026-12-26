@@ -9,7 +9,7 @@ dependencies = []
 
 [tool.uv.workspace]
 # Python members are added explicitly as they are created, e.g. "apps/ai-service".
-members = ["apps/ai-service", "data/docgen", "data/seed"]
+        members = ["apps/ai-service", "data/docgen", "data/seed", "ingestion"]
 
 # Shared dev tooling; exact versions are pinned in uv.lock.
 [dependency-groups]

@@ -178,6 +178,7 @@ ollama pull llama3.1:8b
 ollama pull bge-m3
 
 make up                           # Postgres and Redis
+make migrate                      # knowledge base schema (kb)
 make seed                         # synthetic billing data
 make chat                         # chat with the model in the terminal
 make chat CUSTOMER_ID=42          # ... logged in as customer 42, with the get_bill tool
@@ -190,6 +191,7 @@ make test                         # unit tests
 | `make up-obs` | Also starts Phoenix for tracing (http://localhost:6006) |
 | `make up-aws` | Also starts AWS Emulator for local AWS APIs |
 | `make down` | Stops everything; data in volumes is kept |
+| `make migrate` / `make migrate-down` | Upgrades the knowledge base schema `kb` to the newest migration / reverts the last one (reverting the first deletes the knowledge base) |
 | `make seed` | Recreates the synthetic billing data (1,000 customers, 12 months) |
 | `make docs` | Regenerates the knowledge base in `data/docs`; plan prices come from the billing data |
 | `make chat` | Terminal chat with the configured model: answers stream in as they are generated, followed by time to first token, total time, tokens and estimated cost. With `CUSTOMER_ID=42` it simulates that logged-in customer, and the model can look up their bill |

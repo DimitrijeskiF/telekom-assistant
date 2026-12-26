@@ -1,4 +1,4 @@
-.PHONY: lint test test-integration seed docs chat prompt-check router-eval up up-obs up-aws aws-env down ps logs psql smoke
+.PHONY: lint test test-integration migrate migrate-down seed docs chat prompt-check router-eval up up-obs up-aws aws-env down ps logs psql smoke
 
 lint:
 	uv run ruff check .
@@ -11,6 +11,13 @@ test: # unit tests; skips tests marked integration
 
 test-integration: # tests marked integration; needs `make up` and Ollama, replaces the billing schema
 	uv run --all-packages --env-file .env pytest -m integration
+
+migrate: # upgrades the kb schema to the newest migration; needs `make up`
+	uv run --package telekom-ingestion --env-file .env alembic -c ingestion/alembic.ini upgrade head
+
+# Stepping back from the first migration (0001) deletes the whole knowledge base.
+migrate-down: # reverts the last kb migration; needs `make up`
+	uv run --package telekom-ingestion --env-file .env alembic -c ingestion/alembic.ini downgrade -1
 
 seed: # drops and recreates the billing schema with synthetic data; needs `make up`
 	uv run --package telekom-seed --env-file .env python -m telekom_seed
