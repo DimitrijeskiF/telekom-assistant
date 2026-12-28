@@ -10,7 +10,11 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "pyyaml>=6.0.4",
+    "telekom-tokens",
 ]
+
+[tool.uv.sources]
+telekom-tokens = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14"]

@@ -33,22 +33,7 @@ def request_size(*messages: Message) -> int:
     return REQUEST_OVERHEAD_TOKENS + sum(estimate_message_tokens(m) for m in messages)
 
 
-# --- estimate_tokens ---
-
-
-def test_estimate_of_empty_text_is_zero() -> None:
-    assert estimate_tokens("") == 0
-
-
-def test_estimate_is_utf8_bytes_over_four_rounded_up() -> None:
-    assert estimate_tokens("abcd") == 1
-    assert estimate_tokens("abcde") == 2
-
-
-def test_estimate_charges_cyrillic_double() -> None:
-    # Same 8 letters; Cyrillic letters are 2 bytes each in UTF-8.
-    assert estimate_tokens("zdravoto") == 2
-    assert estimate_tokens("здравото") == 4
+# --- estimates ---
 
 
 def test_message_estimate_counts_tool_call_names_and_arguments() -> None:

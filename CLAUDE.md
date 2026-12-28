@@ -16,9 +16,11 @@ user reviews every diff.
 | `apps/gateway/` | TypeScript/NestJS public API gateway in front of the ai-service (pnpm) |
 | `services/mcp-billing/` | MCP server with billing tools: get_bill, get_usage, list_plans, change_plan |
 | `services/mcp-network/` | MCP server with network tools: check_outage, create_ticket |
-| `ingestion/` | Document pipeline `telekom-ingestion` (uv member): load → chunk → embed → store in Postgres/pgvector. So far the parser and the schema |
+| `ingestion/` | Document pipeline `telekom-ingestion` (uv member): load → chunk → embed → store in Postgres/pgvector. So far the parser, the chunker and the schema |
 | `ingestion/src/telekom_ingestion/parse/` | Every file of the manifest (md, html, pdf) → `ParsedDocument`: normalized Markdown, sections with heading path, `content_hash`, warnings |
+| `ingestion/src/telekom_ingestion/chunk/` | `ParsedDocument` → `Chunk`s with strategy `fixed`, `recursive` or `contextual`; sizes from `CHUNK_*`. Nothing is stored yet |
 | `ingestion/migrations/` | Alembic migrations of schema `kb` (hand-written SQL, no ORM models); version table `public.kb_alembic_version`. Never edit an applied migration, add the next one |
+| `packages/telekom-tokens/` | `estimate_tokens` (uv member, no dependencies): the one token estimate, used by the context budget and the chunker |
 | `data/` | Fictional TelekomMK source documents and fixtures |
 | `data/seed/` | Synthetic billing system: `schema.sql` (schema `billing`) and the `telekom-seed` generator (uv member) |
 | `data/docgen/` | Knowledge base generator `telekom-docs` (uv member): templates in `content/*.yaml`; prices come from `telekom-seed`, every other number from `content/facts.yaml` |
@@ -69,13 +71,14 @@ user reviews every diff.
 | Command | What it does |
 |---|---|
 | `make lint` | `ruff check` and `ruff format --check` on all Python code |
-| `make test` | Unit tests: `pytest` across the workspace (`apps`, `services`, `ingestion`, `ml`, `data`), skipping tests marked `integration` |
+| `make test` | Unit tests: `pytest` across the workspace (`apps`, `services`, `packages`, `ingestion`, `ml`, `data`), skipping tests marked `integration` |
 | `make test-integration` | Only tests marked `integration`; needs `make up` (replaces the `billing` schema; the `kb` tests use a scratch database) and Ollama running with `LLM_MODEL` pulled |
 | `make migrate` | Upgrade schema `kb` to the newest Alembic migration; needs `make up` |
 | `make migrate-down` | Revert the last `kb` migration; needs `make up`. Reverting `0001` deletes the whole knowledge base |
 | `make seed` | Drop and recreate the `billing` schema with deterministic synthetic data; needs `make up` |
 | `make docs` | Regenerate `data/docs/` and its manifest (deterministic, needs no database). Run it after changing a template or a plan; a unit test fails if the committed files are stale |
 | `make parse` | Parse all documents in `data/docs` and write one `.md` per document plus `summary.md` (sections, tables, warnings, duplicates) to `ingestion/parsed/` (gitignored, replaced on every run); needs no database |
+| `make chunk` | Cut all documents of `data/docs` with the three strategies and write `summary.md` (chunks and min, average, max tokens per strategy) and `example.md` (one document cut three ways) to `ingestion/chunked/` (gitignored, replaced on every run); needs no database. Other sizes: `make chunk CHUNK_MAX_TOKENS=100 CHUNK_OVERLAP_TOKENS=20` |
 | `make chat` | Chat REPL against `LLM_MODEL` (sends as much history as fits `LLM_CONTEXT_WINDOW`; streams the answer, then prints time to first token, total time, tokens and estimated hosted cost); `/exit` quits; needs Ollama. `make chat CUSTOMER_ID=42` simulates that logged-in customer and gives the model the `get_bill` tool (prints each tool call); needs `make up` and `make seed` |
 | `make prompt-check` | Asks the 10 questions in `evals/prompt_smoke/questions.yaml` with the support prompt `PROMPT_VERSION` (override: `make prompt-check PROMPT_VERSION=v2`) and writes answers, tokens and latency to `evals/prompt_smoke/results/<version>.md`; needs Ollama |
 | `make router-eval` | Routes the 40 messages in `evals/router/labeled.yaml` with the router prompt `ROUTER_PROMPT_VERSION` (override: `make router-eval ROUTER_PROMPT_VERSION=v2`); prints intent and language accuracy, a confusion table and the failures, and writes them to `evals/router/results/<version>.md`; needs Ollama |

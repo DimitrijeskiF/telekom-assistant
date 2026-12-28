@@ -36,7 +36,16 @@ def split_sections(text: str, title: str) -> tuple[Section, ...]:
 
 
 def count_tables(text: str) -> int:
-    return sum(token.type == "table_open" for token in _markdown.parse(text))
+    return len(table_line_ranges(text))
+
+
+def table_line_ranges(text: str) -> list[tuple[int, int]]:
+    """(first line, line after the last) of every table."""
+    return [
+        (token.map[0], token.map[1])
+        for token in _markdown.parse(text)
+        if token.type == "table_open" and token.map
+    ]
 
 
 def _plain_text(inline: Token) -> str:
