@@ -1,8 +1,27 @@
-"""Postgres connection settings of the ingestion package."""
+"""Settings of the ingestion package from environment variables."""
 
-from pydantic import Field, PositiveInt, SecretStr
+from typing import Self
+
+from pydantic import Field, NonNegativeInt, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
+
+
+class ChunkSettings(BaseSettings):
+    """Chunk sizes, in tokens as telekom_tokens estimates them."""
+
+    model_config = SettingsConfigDict(env_prefix="CHUNK_")
+
+    # Most tokens of a chunk, including a repeated table header and the contextual prefix.
+    max_tokens: PositiveInt = 300
+    # Most tokens that a chunk of the fixed strategy repeats from the one before.
+    overlap_tokens: NonNegativeInt = 50
+
+    @model_validator(mode="after")
+    def _overlap_leaves_room_for_new_text(self) -> Self:
+        if self.overlap_tokens >= self.max_tokens:
+            raise ValueError("CHUNK_OVERLAP_TOKENS must be smaller than CHUNK_MAX_TOKENS")
+        return self
 
 
 class DatabaseSettings(BaseSettings):

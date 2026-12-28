@@ -7,8 +7,9 @@ estimated."""
 
 import json
 from collections.abc import Sequence
-from math import ceil
 from typing import NamedTuple
+
+from telekom_tokens import estimate_tokens
 
 from ai_service.llm.types import Message, ToolCall, ToolSpec, Usage
 
@@ -18,23 +19,6 @@ from ai_service.llm.types import Message, ToolCall, ToolSpec, Usage
 # measured with llama3.1:8b in Ollama: one 1-token message is 11 prompt tokens, each extra one 6.
 MESSAGE_OVERHEAD_TOKENS = 5
 REQUEST_OVERHEAD_TOKENS = 5
-
-
-def estimate_tokens(text: str) -> int:
-    """Estimate the tokens `text` needs as one token per 4 bytes of UTF-8, rounded up.
-
-    - English averages about 4 characters per token in BPE tokenizers (Llama 3, GPT), and ASCII is
-      1 byte per character, so for English this is the usual "characters / 4".
-    - Byte-level BPE vocabularies have far fewer merges for Cyrillic than for English, so Macedonian
-      needs more tokens per character. Cyrillic letters are 2 bytes in UTF-8, so counting bytes
-      charges them double, without having to detect the language.
-    - The error is meant to fall on the safe side: an overestimate only drops a turn earlier than
-      needed, while an underestimate overflows the window.
-
-    Checked against llama3.1:8b in Ollama (2026-12-07): English and Macedonian support questions
-    came within 7% of the real prompt tokens. A real tokenizer would be exact, but it adds a
-    dependency and ties this code to one model."""
-    return ceil(len(text.encode("utf-8")) / 4)
 
 
 def estimate_message_tokens(message: Message) -> int:

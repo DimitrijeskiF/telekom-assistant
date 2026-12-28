@@ -1,4 +1,4 @@
-.PHONY: lint test test-integration migrate migrate-down seed docs parse chat prompt-check router-eval up up-obs up-aws aws-env down ps logs psql smoke
+.PHONY: lint test test-integration migrate migrate-down seed docs parse chunk chat prompt-check router-eval up up-obs up-aws aws-env down ps logs psql smoke
 
 lint:
 	uv run ruff check .
@@ -27,6 +27,10 @@ docs: # regenerates the knowledge base in data/docs from data/docgen/content; ne
 
 parse: # parses data/docs and writes the result to ingestion/parsed (gitignored); needs no database
 	uv run --package telekom-ingestion python -m telekom_ingestion.parse data/docs/manifest.yaml
+
+# Other sizes for one run: make chunk CHUNK_MAX_TOKENS=100 CHUNK_OVERLAP_TOKENS=20
+chunk: # cuts data/docs with every strategy, statistics in ingestion/chunked (gitignored); no database
+	uv run --package telekom-ingestion --env-file .env python -m telekom_ingestion.chunk data/docs/manifest.yaml
 
 # Logged in as a customer, with the billing tools: make chat CUSTOMER_ID=42 (needs `make up` and
 # `make seed`). Without CUSTOMER_ID the chat is anonymous and has no tools.

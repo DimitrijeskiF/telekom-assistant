@@ -9,6 +9,7 @@ members = [
     "telekom-docs",
     "telekom-ingestion",
     "telekom-seed",
+    "telekom-tokens",
 ]
 
 [[package]]
@@ -22,6 +23,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
+    { name = "telekom-tokens" },
 ]
 
 [package.metadata]
@@ -32,6 +34,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyyaml", specifier = ">=6.0.4" },
+    { name = "telekom-tokens", editable = "packages/telekom-tokens" },
 ]
 
 [[package]]
@@ -806,6 +809,7 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "sqlalchemy" },
     { name = "telekom-docs" },
+    { name = "telekom-tokens" },
 ]
 
 [package.metadata]
@@ -819,6 +823,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
     { name = "telekom-docs", editable = "data/docgen" },
+    { name = "telekom-tokens", editable = "packages/telekom-tokens" },
 ]
 
 [[package]]
@@ -831,6 +836,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" }]
+
+[[package]]
+name = "telekom-tokens"
+version = "0.1.0"
+source = { editable = "packages/telekom-tokens" }
 
 [[package]]
 name = "truststore"
