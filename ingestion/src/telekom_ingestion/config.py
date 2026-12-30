@@ -24,6 +24,12 @@ class ChunkSettings(BaseSettings):
         return self
 
 
+class OllamaSettings(BaseSettings):
+    """Where Ollama runs: the same variable as the AI service."""
+
+    ollama_base_url: str = "http://localhost:11434"
+
+
 class DatabaseSettings(BaseSettings):
     """From the same POSTGRES_* variables as docker-compose and make seed."""
 

@@ -199,6 +199,7 @@ make test                         # unit tests
 | `make chat` | Terminal chat with the configured model: answers stream in as they are generated, followed by time to first token, total time, tokens and estimated cost. With `CUSTOMER_ID=42` it simulates that logged-in customer, and the model can look up their bill |
 | `make prompt-check` | Asks a 10-question smoke set with the chosen prompt version and saves the answers for review |
 | `make router-eval` | Measures the intent router on 40 labeled messages: accuracy, confusion table and failures |
+| `make embed-compare` | Measures how well an embedding model finds the right document for our own questions: recall@5, MRR and every miss |
 | `make lint` / `make test` | Ruff and unit tests |
 | `make test-integration` | Tests against the running local stack and Ollama |
 | `make smoke` | Quick health check of the local stack |

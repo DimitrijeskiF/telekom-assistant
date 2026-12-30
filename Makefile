@@ -1,4 +1,4 @@
-.PHONY: lint test test-integration migrate migrate-down seed docs parse chunk chat prompt-check router-eval up up-obs up-aws aws-env down ps logs psql smoke
+.PHONY: lint test test-integration migrate migrate-down seed docs parse chunk chat prompt-check router-eval embed-compare up up-obs up-aws aws-env down ps logs psql smoke
 
 lint:
 	uv run ruff check .
@@ -48,6 +48,13 @@ prompt-check: # asks evals/prompt_smoke/questions.yaml with PROMPT_VERSION; need
 router-eval: # routes evals/router/labeled.yaml with ROUTER_PROMPT_VERSION; needs Ollama
 	uv run --package ai-service --env-file .env python -m ai_service.router.evaluate \
 		evals/router/labeled.yaml evals/router/results
+
+# Several models: make embed-compare MODELS=bge-m3,qwen3-embedding:0.6b (each pulled in Ollama and
+# with a query format in ingestion/src/telekom_ingestion/embed/models.toml)
+MODELS := bge-m3
+embed-compare: # recall@5 and MRR of embedding models on evals/golden/v0.yaml; needs Ollama
+	uv run --package telekom-ingestion --env-file .env python -m telekom_ingestion.evaluate \
+		evals/golden/v0.yaml data/docs/manifest.yaml evals/embeddings/results --models "$(MODELS)"
 
 # --- Local stack (docker-compose.yml) ---
 # down/ps/logs name every profile so they also cover phoenix and aws-emulator.
