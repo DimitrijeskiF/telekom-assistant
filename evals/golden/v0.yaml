@@ -1,0 +1,133 @@
+# Golden set v0: questions written the way customers ask, not in the words of the documents.
+# expected_doc_ids: any of them counts as a hit. Public documents only.
+# Mix: 10 Macedonian in Cyrillic, 4 Macedonian in Latin letters, 3 English, 3 Albanian.
+# Grows into the golden set of step 2.7.
+items:
+  # --- Macedonian, Cyrillic ---
+  - id: q01
+    question: "Зошто сметката ми е многу поголема овој месец?"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [faq-bill-higher]
+
+  - id: q02
+    question: "Колку ме чини интернет ако одам во Србија?"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [roaming-zones, roaming-zone-region]
+
+  - id: q03
+    question: "Ми го снемаше интернетот на телефон, дали ќе ми наплатите повеќе?"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [faq-data-used-up]
+
+  - id: q04
+    question: "Го згрешив PIN-от неколку пати и сега телефонот бара некој друг код"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [faq-sim-pin-puk]
+    note: the question never says PUK
+
+  - id: q05
+    question: "Дали ќе платам пенал ако го прекинам договорот пред да истече?"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [faq-early-termination]
+    note: synonyms, the document says надоместок and раскинување
+
+  - id: q06
+    question: "Сакам да преминам на поевтин пакет, како се прави тоа?"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [faq-change-plan]
+
+  - id: q07
+    question: "Платив вчера преку банка, а во апликацијата уште пишува неплатено"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [faq-payment-not-visible, faq-bill-status]
+
+  - id: q08
+    question: "Телевизорот ми штека и сликата застанува на секои пет минути"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [ts-tv-freezing]
+
+  - id: q09
+    question: "Дали во пакетот Max е вклучен роаминг?"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [tariff-max, roaming-included-plans]
+
+  - id: q10
+    question: "До кога работи продавницата во Битола во сабота?"
+    language: mk
+    script: cyrillic
+    expected_doc_ids: [store-bitola, stores-overview]
+
+  # --- Macedonian, Latin letters ---
+  - id: q11
+    question: "netot doma mi e mnogu baven"
+    language: mk
+    script: latin
+    expected_doc_ids: [ts-internet-slow]
+
+  - id: q12
+    question: "kako da go prefrlam esim na nov telefon"
+    language: mk
+    script: latin
+    expected_doc_ids: [faq-esim-new-phone]
+
+  - id: q13
+    question: "kolku chini paketot smart mesecno"
+    language: mk
+    script: latin
+    expected_doc_ids: [tariff-smart, plans-overview, plans-overview-en, smart-plan-offer-en]
+    note: tariff-smart has two versions; any of them is a hit here
+
+  - id: q14
+    question: "izgubiv ja sim karticata sto da pravam"
+    language: mk
+    script: latin
+    expected_doc_ids: [faq-sim-lost, faq-sim-lost-en]
+
+  # --- English ---
+  - id: q15
+    question: "My phone says no service, what can I do?"
+    language: en
+    script: latin
+    expected_doc_ids: [ts-mobile-no-signal-en, ts-mobile-no-signal]
+
+  - id: q16
+    question: "Can I use my eSIM when I travel to Germany?"
+    language: en
+    script: latin
+    expected_doc_ids: [faq-esim-travel-en, roaming-zones-en]
+
+  - id: q17
+    question: "Where can I get a copy of the contract I signed?"
+    language: en
+    script: latin
+    expected_doc_ids: [faq-contract-copy]
+    note: cross-lingual, the answer exists only in Macedonian
+
+  # --- Albanian ---
+  - id: q18
+    question: "Si ta aktivizoj roaming-un para se të udhëtoj?"
+    language: sq
+    script: latin
+    expected_doc_ids: [roaming-activation-sq, roaming-activation, roaming-activation-en]
+
+  - id: q19
+    question: "Kur është afati i fundit për pagesën e faturës?"
+    language: sq
+    script: latin
+    expected_doc_ids: [faq-bill-due-date-sq, faq-bill-due-date, faq-bill-due-date-web, faq-bill-due-date-en]
+
+  - id: q20
+    question: "Interneti në shtëpi nuk punon fare"
+    language: sq
+    script: latin
+    expected_doc_ids: [ts-internet-no-connection]
+    note: cross-lingual, the answer exists only in Macedonian; ts-router-restart-sq may rank first

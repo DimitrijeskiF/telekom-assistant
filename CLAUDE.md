@@ -19,6 +19,8 @@ user reviews every diff.
 | `ingestion/` | Document pipeline `telekom-ingestion` (uv member): load → chunk → embed → store in Postgres/pgvector. So far the parser, the chunker and the schema |
 | `ingestion/src/telekom_ingestion/parse/` | Every file of the manifest (md, html, pdf) → `ParsedDocument`: normalized Markdown, sections with heading path, `content_hash`, warnings |
 | `ingestion/src/telekom_ingestion/chunk/` | `ParsedDocument` → `Chunk`s with strategy `fixed`, `recursive` or `contextual`; sizes from `CHUNK_*`. Nothing is stored yet |
+| `ingestion/src/telekom_ingestion/embed/` | `EmbeddingProvider` interface and its Ollama implementation; `models.toml` has the query format of each embedding model |
+| `ingestion/src/telekom_ingestion/evaluate/` | `make embed-compare`: question file, recall@5 and MRR, report |
 | `ingestion/migrations/` | Alembic migrations of schema `kb` (hand-written SQL, no ORM models); version table `public.kb_alembic_version`. Never edit an applied migration, add the next one |
 | `packages/telekom-tokens/` | `estimate_tokens` (uv member, no dependencies): the one token estimate, used by the context budget and the chunker |
 | `data/` | Fictional TelekomMK source documents and fixtures |
@@ -28,6 +30,8 @@ user reviews every diff.
 | `evals/` | RAG and agent evaluation datasets and harness (not part of `make test`) |
 | `evals/prompt_smoke/` | `questions.yaml` smoke set for `make prompt-check`; answers per prompt version in `results/<version>.md` |
 | `evals/router/` | `labeled.yaml` (40 messages with expected intent and language) for `make router-eval`; reports per router prompt version in `results/<version>.md` |
+| `evals/golden/` | `v0.yaml`: questions with language, script and `expected_doc_ids` (any of them is a hit), written by the user; grows into the golden set |
+| `evals/embeddings/` | Reports of `make embed-compare` in `results/<question file>-<model>.md`; `v0-bge-m3.md` is the baseline |
 | `ml/` | ML experiments (MLflow; `mlruns/` is gitignored) |
 | `docs/adr/` | Architecture Decision Records |
 | `infra/terraform/bootstrap/` | One-time Terraform remote-state setup (**read-only for Claude**) |
@@ -82,6 +86,7 @@ user reviews every diff.
 | `make chat` | Chat REPL against `LLM_MODEL` (sends as much history as fits `LLM_CONTEXT_WINDOW`; streams the answer, then prints time to first token, total time, tokens and estimated hosted cost); `/exit` quits; needs Ollama. `make chat CUSTOMER_ID=42` simulates that logged-in customer and gives the model the `get_bill` tool (prints each tool call); needs `make up` and `make seed` |
 | `make prompt-check` | Asks the 10 questions in `evals/prompt_smoke/questions.yaml` with the support prompt `PROMPT_VERSION` (override: `make prompt-check PROMPT_VERSION=v2`) and writes answers, tokens and latency to `evals/prompt_smoke/results/<version>.md`; needs Ollama |
 | `make router-eval` | Routes the 40 messages in `evals/router/labeled.yaml` with the router prompt `ROUTER_PROMPT_VERSION` (override: `make router-eval ROUTER_PROMPT_VERSION=v2`); prints intent and language accuracy, a confusion table and the failures, and writes them to `evals/router/results/<version>.md`; needs Ollama |
+| `make embed-compare` | Searches the public chunks (recursive strategy, in memory) with the questions in `evals/golden/v0.yaml`; writes recall@5, MRR (also by language and script), embedding time and every miss to `evals/embeddings/results/`; needs Ollama with the model pulled. Other models: `make embed-compare MODELS=bge-m3,qwen3-embedding:0.6b`; a new model needs an entry in `embed/models.toml` |
 | `make up` | Start postgres + redis; returns once they are healthy |
 | `make up-obs` | Same, plus phoenix (profile `obs`) |
 | `make up-aws` | Same, plus AWS Emulator (profile `aws`; builds the image on first run) |

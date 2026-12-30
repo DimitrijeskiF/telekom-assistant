@@ -1,0 +1,12 @@
+# How each embedding model wants a query to be written; {query} is the question. Documents are always
+# embedded as they are. Take the format from the model card: a missing or wrong instruction lowers
+# the scores and looks like a bad model. The key is the Ollama name without its tag.
+
+[models.bge-m3]
+# "no longer requires adding instructions to the queries" (huggingface.co/BAAI/bge-m3)
+query = "{query}"
+
+[models.qwen3-embedding]
+# Format and task from huggingface.co/Qwen/Qwen3-Embedding-0.6B: no space after "Query:", and the
+# instruction stays in English for every language.
+query = "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:{query}"
